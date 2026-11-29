@@ -36,7 +36,7 @@ const capabilities = () => ({
     {value: 'vacuum_mop', label: 'Vacuum & mop'}, {value: 'vacuum_then_mop', label: 'Vacuum then mop'}],
   suction: ['quiet', 'balanced', 'turbo', 'max', 'max_plus'], water: ['low', 'medium', 'high'],
   routes: ['standard', 'deep', 'deep_plus', 'fast'],
-  routes_by_mode: {vacuum: [], vacuum_mop: ['standard', 'fast'], mop: ['standard', 'deep', 'deep_plus', 'fast'], vacuum_then_mop: ['standard', 'deep', 'deep_plus', 'fast']},
+  routes_by_mode: {vacuum: ['standard', 'deep', 'deep_plus', 'fast'], vacuum_mop: ['standard', 'deep', 'deep_plus', 'fast'], mop: ['standard', 'deep', 'deep_plus', 'fast'], vacuum_then_mop: ['standard', 'fast']},
   repeats: [1, 2], room_targets: [],
   defaults: {mode: 'vacuum', suction: 'balanced', repeat: 1},
   preferences: preferences(), saved_preset: savedPlan(),
@@ -112,7 +112,7 @@ test('a fresh dashboard preloads the saved native-room sequence and exact settin
   // first inserted (also reproducible with a standalone native select). Verify
   // the visible settings summary and the exact executable payload here; later
   // edit/refresh tests exercise the select values after normal updates.
-  assert.match(root(card).querySelector('[data-room-editor="0_5"]').textContent, /Vacuum\s+Suction Max\+\s+Passes ×2/);
+  assert.match(root(card).querySelector('[data-room-editor="0_5"]').textContent, /Vacuum\s+Suction Max\+\s+Route Standard\s+Passes ×2/);
   assert.match(root(card).querySelector('[data-room-editor="0_12"]').textContent, /Mop\s+Water flow High\s+Route Deep\s+Passes ×1/);
   assert.equal(action(card, 'save-preset').disabled, true);
   await openSettings(card);
@@ -120,7 +120,7 @@ test('a fresh dashboard preloads the saved native-room sequence and exact settin
   assert.equal(calls.length, 0);
   await click(card, action(card, 'start'));
   assert.equal(calls.length, 1); assert.equal(calls[0].action, 'control');
-  assert.deepEqual(calls[0].data.rooms, savedPlan().rooms);
+  assert.deepEqual(calls[0].data.rooms, [{...savedPlan().rooms[0], route: 'standard'}, savedPlan().rooms[1]]);
   assert.deepEqual(calls[0].data.setup, {});
 });
 
@@ -229,7 +229,8 @@ test('saving a changed plan uses its server revision and makes the exact draft c
   await click(card, action(card, 'save-preset'));
   assert.equal(calls.length, 1); assert.equal(calls[0].action, 'save_preset');
   assert.equal(calls[0].data.revision, 4);
-  assert.deepEqual(calls[0].data.rooms, [savedPlan().rooms[0], {...savedPlan().rooms[1], water: 'low'}]);
+  // The stored vacuum room had no route; it is saved back on Standard, the route it always ran.
+  assert.deepEqual(calls[0].data.rooms, [{...savedPlan().rooms[0], route: 'standard'}, {...savedPlan().rooms[1], water: 'low'}]);
   assert.equal(action(card, 'save-preset').disabled, true);
   assert.ok(!calls.some(call => call.action === 'save_preferences'), 'Saving a plan must not silently persist preferences');
 });

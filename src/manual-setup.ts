@@ -38,14 +38,18 @@ export function modeSuction(caps: ManualCapabilities, mode: CleaningMode): strin
 export function restrictedMaxPlus(setup: Partial<ManualSetup>): boolean {
   return setup.suction === 'max_plus' && (setup.mode === 'vacuum_mop' || setup.mode === 'vacuum_then_mop');
 }
-export function modeRoutes(caps: ManualCapabilities, mode: CleaningMode) { return caps.routes_by_mode?.[mode] ?? caps.routes; }
+/** Routes per mode as LocalRock offers them; a companion without a table offers Vacuum none. */
+export function modeRoutes(caps: ManualCapabilities, mode: CleaningMode) { return caps.routes_by_mode?.[mode] ?? (mode === 'vacuum' ? [] : caps.routes); }
 export function normalizeSetup(caps: ManualCapabilities, input: Partial<ManualSetup> = {}): ManualSetup {
   const mode = caps.modes.some(item=>item.value===input.mode) ? input.mode! : caps.modes[0]?.value ?? 'vacuum';
   const choose = (values:string[], value?:string, fallback?:string) => value && values.includes(value) ? value : fallback && values.includes(fallback) ? fallback : values[0];
   const setup: ManualSetup = {mode,repeat:caps.repeats.includes(input.repeat ?? 1) ? input.repeat ?? 1 : caps.repeats[0] ?? 1};
   // Preserve an explicit restricted setting for correction; never silently downgrade a saved plan.
   if (mode !== 'mop') setup.suction = restrictedMaxPlus({...input,mode}) ? input.suction : choose(modeSuction(caps,mode),input.suction,caps.defaults?.suction);
-  if (mode !== 'vacuum') { setup.water = choose(caps.water,input.water,caps.defaults?.water); setup.route = choose(modeRoutes(caps,mode),input.route,caps.defaults?.route); }
+  if (mode !== 'vacuum') setup.water = choose(caps.water,input.water,caps.defaults?.water);
+  // A vacuum pass without a chosen route keeps Standard, as it ran before it had one.
+  const routes = modeRoutes(caps,mode);
+  if (routes.length) setup.route = choose(routes,input.route,mode === 'vacuum' ? 'standard' : caps.defaults?.route);
   return setup;
 }
 export function setupSummary(setup: ManualSetup) {

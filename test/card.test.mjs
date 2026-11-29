@@ -26,7 +26,7 @@ const roomCapabilities = () => ({
           { value: 'vacuum_mop', label: 'Vacuum & mop' }, { value: 'vacuum_then_mop', label: 'Vacuum then mop' }],
   suction: ['quiet', 'balanced', 'turbo', 'max', 'max_plus'], water: ['low', 'medium', 'high'],
   routes: ['standard', 'deep', 'deep_plus', 'fast'],
-  routes_by_mode: { vacuum: [], vacuum_mop: ['standard', 'fast'], mop: ['standard', 'deep', 'deep_plus', 'fast'], vacuum_then_mop: ['standard', 'deep', 'deep_plus', 'fast'] },
+  routes_by_mode: {vacuum: ['standard', 'deep', 'deep_plus', 'fast'], vacuum_mop: ['standard', 'deep', 'deep_plus', 'fast'], mop: ['standard', 'deep', 'deep_plus', 'fast'], vacuum_then_mop: ['standard', 'fast']},
   repeats: [1, 2], room_targets: [{ id: 'living_area', name: 'Living room' }, { id: 'kitchen_area', name: 'Kitchen' }],
   defaults: { ...ROOM_DEFAULTS },
   robot_maps: [{ flag: 0, name: 'Ground floor' }],
@@ -640,7 +640,7 @@ test('Select all keeps settings edited inline before selection', async () => {
   select.value='vacuum';select.dispatchEvent(new Event('change',{bubbles:true}));await settle(card);
   button(card,'select-all').click();await settle(card);
   button(card,'start').click();await settle(card);
-  assert.deepEqual(calls[0].data.rooms,[{id:'0_1',...ROOM_DEFAULTS},{id:'0_2',mode:'vacuum',suction:'balanced',repeat:1},{id:'0_3',...ROOM_DEFAULTS}]);
+  assert.deepEqual(calls[0].data.rooms,[{id:'0_1',...ROOM_DEFAULTS},{id:'0_2',mode:'vacuum',suction:'balanced',route:'standard',repeat:1},{id:'0_3',...ROOM_DEFAULTS}]);
 });
 
 test('legacy attention offers prominent clearing instead of a disabled start', async () => {
@@ -1070,7 +1070,7 @@ test('opening a remaining room stages edits only after a change and exposes Appl
   next.value='vacuum';next.dispatchEvent(new Event('change',{bubbles:true}));await settle(card);
   button(card,'modal-apply-queue-edit').click();await settle(card);
   assert.equal(calls.length,1);assert.equal(calls[0].action,'update_queue');
-  assert.deepEqual(calls[0].data.rooms,[{id:'0_3',...ROOM_DEFAULTS},{id:'0_4',mode:'vacuum',suction:'balanced',repeat:1}]);
+  assert.deepEqual(calls[0].data.rooms,[{id:'0_3',...ROOM_DEFAULTS},{id:'0_4',mode:'vacuum',suction:'balanced',route:'standard',repeat:1}]);
   assert.equal(card.preferencesDirty,false);
 });
 

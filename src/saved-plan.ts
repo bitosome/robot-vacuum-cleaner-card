@@ -3,7 +3,7 @@ import {matchesSetup, normalizeSetup, type ManualCapabilities, type ManualSetup,
 /** Compare execution, independent of object key order or irrelevant mode settings. */
 export function settingsKey(setup: Partial<ManualSetup>) {
   return [setup.mode,setup.repeat ?? 1,setup.mode==='mop'?null:setup.suction ?? null,
-    setup.mode==='vacuum'?null:setup.water ?? null,setup.mode==='vacuum'?null:setup.route ?? null];
+    setup.mode==='vacuum'?null:setup.water ?? null,setup.route ?? (setup.mode==='vacuum'?'standard':null)];
 }
 export function planKey(plan: SavedPreset|undefined, caps?: ManualCapabilities): string {
   if (!plan || plan.source==='preset') return '';

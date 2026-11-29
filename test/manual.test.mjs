@@ -31,7 +31,7 @@ const baseCapabilities = {
   ],
   suction: ['quiet', 'balanced', 'turbo', 'max', 'max_plus'], water: ['low', 'medium', 'high'],
   routes: ['standard', 'deep', 'deep_plus', 'fast'],
-  routes_by_mode: {vacuum: [], vacuum_mop: ['standard', 'fast'], mop: ['standard', 'deep', 'deep_plus', 'fast'], vacuum_then_mop: ['standard', 'deep', 'deep_plus', 'fast']},
+  routes_by_mode: {vacuum: ['standard', 'deep', 'deep_plus', 'fast'], vacuum_mop: ['standard', 'deep', 'deep_plus', 'fast'], mop: ['standard', 'deep', 'deep_plus', 'fast'], vacuum_then_mop: ['standard', 'fast']},
   repeats: [1, 2],
   room_targets: [{id: 'living_area', name: 'Living room'}, {id: 'kitchen_area', name: 'Kitchen'}, {id: 'hall_area', name: 'Hall'}],
   defaults: {mode: 'vacuum_mop', suction: 'balanced', water: 'medium', route: 'standard', repeat: 1},
@@ -112,7 +112,7 @@ test('mode, suction, water, route and count are local until Start', async () => 
   await click(card, (await mode(card,'vacuum_then_mop')));
   await click(card, (await setting(card,'suction', 'max')));
   await click(card, (await setting(card,'water', 'high')));
-  await click(card, (await setting(card,'route', 'deep')));
+  await click(card, (await setting(card,'route', 'fast')));
   await click(card, (await setting(card,'repeat', '2')));
   await apply(card);
   assert.equal(calls.length, 0);
@@ -125,7 +125,7 @@ test('mode, suction, water, route and count are local until Start', async () => 
   assert.equal(calls[0].data.command, 'start_manual');
   assert.equal(calls[0].data.vacuum, 'vacuum.rover');
   assert.deepEqual(calls[0].data.rooms, ['hall_area', 'kitchen_area']);
-  assert.deepEqual(calls[0].data.setup, {mode: 'vacuum_then_mop', suction: 'max', water: 'high', route: 'deep', repeat: 2});
+  assert.deepEqual(calls[0].data.setup, {mode: 'vacuum_then_mop', suction: 'max', water: 'high', route: 'fast', repeat: 2});
   assert.equal(calls[0].data.presets, undefined);
   assert.equal(action(card, 'start').disabled, true);
   await click(card, action(card, 'start')); assert.equal(calls.length, 1);
@@ -163,14 +163,15 @@ test('one draft exists: the ordered rooms keep their order across sheet edits', 
   assert.equal(calls[0].data.setup.suction, 'max');
 });
 
-test('vacuum hides water and mop-route controls and omits them from the command', async () => {
+test('vacuum hides water, offers every route like LocalRock and starts on Standard', async () => {
   const {card, calls} = await fixture();
   await selectManual(card); await click(card, (await mode(card,'vacuum')));
   assert.equal(root(card).querySelector('[data-room-setting="water"][data-room-id="defaults"]'), null);
-  assert.equal(root(card).querySelector('[data-room-setting="route"][data-room-id="defaults"]'), null);
+  for (const route of ['standard', 'deep', 'deep_plus', 'fast']) assert.ok(await setting(card,'route', route), route);
+  assert.equal((await setting(card,'route', 'standard')).getAttribute('aria-pressed'), 'true');
   assert.ok((await setting(card,'suction', 'balanced')));
   await apply(card); if(!card.manualSelected.length) await click(card,room(card,'hall_area')); await click(card, action(card, 'start'));
-  assert.deepEqual(calls[0].data.setup, {mode: 'vacuum', suction: 'balanced', repeat: 1});
+  assert.deepEqual(calls[0].data.setup, {mode: 'vacuum', suction: 'balanced', route: 'standard', repeat: 1});
 });
 
 test('mop hides suction and does not send a stale suction setting', async () => {
@@ -182,15 +183,15 @@ test('mop hides suction and does not send a stale suction setting', async () => 
   assert.equal(calls[0].data.setup.mode, 'mop'); assert.equal(calls[0].data.setup.suction, undefined);
 });
 
-test('combined vacuum and mop does not offer deep mop-only routes', async () => {
+test('vacuum then mop offers only Standard and Fast, like LocalRock', async () => {
   const {card} = await fixture();
   await selectManual(card);
-  assert.ok((await setting(card,'route', 'standard'))); assert.ok((await setting(card,'route', 'fast')));
-  assert.equal((await setting(card,'route', 'deep')), null); assert.equal((await setting(card,'route', 'deep_plus')), null);
-  await click(card, (await mode(card,'mop'))); await click(card, (await setting(card,'route', 'deep')));
-  await click(card, (await mode(card,'vacuum_mop'))); await apply(card);
+  for (const route of ['standard', 'deep', 'deep_plus', 'fast']) assert.ok(await setting(card,'route', route), route);
+  await click(card, (await setting(card,'route', 'deep')));
+  await click(card, (await mode(card,'vacuum_then_mop'))); await apply(card);
   await openSetup(card);
-  assert.equal((await setting(card,'route', 'deep')), null);
+  assert.ok((await setting(card,'route', 'standard'))); assert.ok((await setting(card,'route', 'fast')));
+  assert.equal((await setting(card,'route', 'deep')) === null, true); assert.equal((await setting(card,'route', 'deep_plus')) === null, true);
   assert.equal((await setting(card,'route', 'standard')).getAttribute('aria-pressed'), 'true');
 });
 
@@ -297,7 +298,7 @@ test('each room has independent modal settings even before it is selected', asyn
   assert.equal((await roomMode(card,'0_5','vacuum_mop')).getAttribute('aria-pressed'),'true');
   assert.equal(calls.length,0);
   await click(card,room(card,'0_12')); await click(card,action(card,'start'));
-  assert.deepEqual(calls[0].data.rooms,[{id:'0_12',mode:'vacuum',suction:'max',repeat:1}]);
+  assert.deepEqual(calls[0].data.rooms,[{id:'0_12',mode:'vacuum',suction:'max',route:'standard',repeat:1}]);
 });
 
 test('a selected mapped area disappearing disables Start rather than silently ignoring it', async () => {
@@ -444,7 +445,7 @@ test('an empty water tank blocks a mopping plan and allows a vacuum-only first r
   await apply(card);
   assert.equal(action(card,'start').disabled,false);
   await click(card,action(card,'start'));
-  assert.deepEqual(calls[0].data.rooms,[{id:'0_12',mode:'vacuum',suction:'balanced',repeat:1}]);
+  assert.deepEqual(calls[0].data.rooms,[{id:'0_12',mode:'vacuum',suction:'balanced',route:'standard',repeat:1}]);
 });
 
 test('save manual preset persists order and settings without a cleaning command',async()=>{
@@ -466,9 +467,10 @@ test('a fresh card loads a server-saved preset without starting cleaning',async(
     states:{'sensor.robot_cleaner_queue':entity('idle',{control_version:4})},services:{robot_cleaner_queue:{control:{},get_capabilities:{},save_preset:{}}}});
   assert.equal(calls.length,0);
   assert.deepEqual(card.manualSelected,['kitchen_area','living_area']);
-  assert.deepEqual(card.planCommonSetup,plan.setup);
+  // A saved vacuum plan without a route loads on Standard, as it always ran.
+  assert.deepEqual(card.planCommonSetup,{...plan.setup,route:'standard'});
   await click(card,action(card,'start'));
-  assert.deepEqual(calls[0].data.setup,plan.setup);
+  assert.deepEqual(calls[0].data.setup,{...plan.setup,route:'standard'});
   assert.equal(card.source,'manual');
 });
 
@@ -610,7 +612,7 @@ test('a room can be given its own mode and the sheet drops settings that mode ca
   await click(card, (await roomMode(card,'0_5', 'vacuum')));
   await click(card, (await roomSetting(card,'0_5', 'suction', 'max')));
   assert.equal((await roomSetting(card,'0_5', 'water', 'high')), null, 'A vacuum room exposes no water flow');
-  assert.equal((await roomSetting(card,'0_5', 'route', 'standard')), null, 'A vacuum room exposes no mop route');
+  assert.ok((await roomSetting(card,'0_5', 'route', 'deep')), 'A vacuum room offers every route');
   assert.equal((await roomMode(card,'0_5', 'vacuum')).getAttribute('aria-pressed'), 'true');
   assert.equal((await roomSetting(card,'0_5', 'suction', 'max')).getAttribute('aria-pressed'), 'true');
   assert.equal((await roomMode(card,'0_12', 'vacuum_mop')).getAttribute('aria-pressed'), 'true', 'Other rooms keep the default');
@@ -618,7 +620,7 @@ test('a room can be given its own mode and the sheet drops settings that mode ca
   await click(card, action(card, 'start'));
   assert.deepEqual(calls[0].data.rooms, [
     {id: '0_12', ...DEFAULT_ROOM},
-    {id: '0_5', mode: 'vacuum', suction: 'max', repeat: 1},
+    {id: '0_5', mode: 'vacuum', suction: 'max', route: 'standard', repeat: 1},
   ]);
 });
 
@@ -653,7 +655,7 @@ test('saving a room plan stores it and a freshly loaded card restores the same p
   assert.equal(saved.data.source, 'rooms');
   assert.deepEqual(saved.data.rooms, [
     {id: '0_12', ...DEFAULT_ROOM},
-    {id: '0_5', mode: 'vacuum', suction: 'balanced', repeat: 1},
+    {id: '0_5', mode: 'vacuum', suction: 'balanced', route: 'standard', repeat: 1},
   ]);
   assert.equal(saved.data.presets, undefined);
   // The wall-switch path reads the same plan back from the companion.

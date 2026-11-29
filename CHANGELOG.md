@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.22.0 — 2026-11-29
+
+- Routes follow the LocalRock app. Vacuum rooms and Vacuum & mop rooms offer every route (Standard, Deep, Deep+, Fast); Vacuum then mop offers Standard and Fast only. A vacuum room shows its route pill and sends its route; one saved without a route loads and runs on Standard. Needs queue companion 0.19.0 for the new route table; with an older companion Vacuum still shows no route.
+
 ## 0.21.0 — 2026-11-05
 
 - Owed dock care can be skipped. With queue companion 0.18.0 or newer, **Skip** sits beside **Resume dock care** / **Return to dock**, and **Skip dock care** is in the Dock modal. It releases the robot for new cleaning without stopping the dock or marking the bin and mops as clean; activity shows **Dock care skipped** with each step marked Skipped. The request is bound to the displayed run and checkpoint revision, and is disabled while a command awaits confirmation. Older companions show no skip action.
