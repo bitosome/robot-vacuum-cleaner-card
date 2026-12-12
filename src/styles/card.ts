@@ -86,6 +86,7 @@ export const cardStyles = css`
   .room.active { border-color:var(--family-active); }
   .room.active .room-icon, .room.active .room-state { color:color-mix(in srgb,var(--family-active) 65%,var(--primary-text-color) 35%); }
   .room.done .room-state,.room.done .room-protected { color:color-mix(in srgb,var(--family-success) 65%,var(--primary-text-color) 35%); }
+  .room.water-short .room-state,.room.water-short .room-protected { color:color-mix(in srgb,var(--family-warning) 65%,var(--primary-text-color) 35%); }
   .order { width:26px; height:26px; border-radius:50%; display:grid; place-items:center; font-size:12px; font-weight:700; background:var(--robot-accent); color:var(--text-primary-color,var(--primary-background-color)); }
   .order ha-icon { width:16px;height:16px;--mdc-icon-size:16px; }
   .room.active .order { background:var(--family-active); color:var(--status-icon-on-color); }
@@ -249,6 +250,8 @@ export const cardStyles = css`
   .activity-stage ha-icon { width:15px;height:15px;--mdc-icon-size:15px;flex:0 0 15px; }
   .activity-stage-text { display:grid;gap:2px;min-width:0;overflow-wrap:anywhere; }
   .activity-stage time,.activity-time-unknown { font-size:11px;color:var(--secondary-text-color);font-variant-numeric:tabular-nums; }
+  .activity-water { font-size:11px;font-weight:600; }
+  .activity-water time { color:inherit;font-weight:400; }
   .activity-interruptions { margin-top:12px;font-size:11px;color:var(--robot-muted); }
   .activity-interruptions > summary { display:flex;align-items:center;gap:7px;min-height:44px;cursor:pointer;list-style:none; }
   .activity-interruptions ha-icon { width:16px;height:16px;--mdc-icon-size:16px;flex-basis:16px; }

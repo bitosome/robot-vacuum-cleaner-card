@@ -7,6 +7,8 @@ export interface RunStage {
   index: number; target: string; mode: RunMode; state: RunStageState;
   room_index?: number; pass_index?: number; repeat_index?: number;
   started_at?: number; finished_at?: number; confirmed_at?: number; reason?: string;
+  /** First time the robot reported its own water tank empty while this pass was on the floor. */
+  water_shortage_at?: number;
 }
 export interface RunEdit {
   at?:number; before_room_ids:string[]; after_room_ids:string[]; added_room_ids:string[];
@@ -49,12 +51,12 @@ function readRun(value:unknown,vacuum:string):CleaningRun|undefined {
   return {
     run_id:value.run_id,vacuum,state:value.state,assigned_at:timestamp(value.assigned_at),updated_at:timestamp(value.updated_at),finished_at:timestamp(value.finished_at),
     dock_cleanup:readDockCleanup(value.dock_cleanup),
-    faults:Array.isArray(value.faults)?value.faults.slice(-24).filter((entry:unknown)=>record(entry)&&['robot','dock','connection'].includes(entry.source)&&text(entry.message))
+    faults:Array.isArray(value.faults)?value.faults.slice(-24).filter((entry:unknown)=>record(entry)&&['robot','dock','connection','water'].includes(entry.source)&&text(entry.message))
       .map((entry:any)=>({at:timestamp(entry.at),resolved_at:timestamp(entry.resolved_at),source:entry.source,code:String(entry.code??'').slice(0,100),message:entry.message.slice(0,300),room_id:String(entry.room_id??'').slice(0,200)})):[],
     rooms:Array.isArray(value.rooms)?value.rooms.filter((room:unknown)=>record(room)&&typeof room.id==='string').map((room:any)=>({id:room.id,name:text(room.name)})):[],
     stages:value.stages.map((stage:any)=>({index:stage.index,target:stage.target,mode:stage.mode,state:stage.state,
       room_index:stage.room_index,pass_index:stage.pass_index,repeat_index:stage.repeat_index,
-      started_at:timestamp(stage.started_at),finished_at:timestamp(stage.finished_at),confirmed_at:timestamp(stage.confirmed_at),reason:text(stage.reason)})),
+      started_at:timestamp(stage.started_at),finished_at:timestamp(stage.finished_at),confirmed_at:timestamp(stage.confirmed_at),reason:text(stage.reason),water_shortage_at:timestamp(stage.water_shortage_at)})),
     interruptions:Array.isArray(value.interruptions)?value.interruptions.filter((entry:unknown)=>record(entry)&&text(entry.reason)).map((entry:any)=>({at:timestamp(entry.at),reason:entry.reason})):[],
     edits:readEdits(value.edits),
   };
@@ -108,6 +110,14 @@ export function stageStateLabel(stage:RunStage,run:CleaningRun):string {
   if(stage.state==='pending') return ['attention','cancelled','completed'].includes(run.state)||run.previous?'Not run':'Queued';
   if(stage.state==='cancelled') return stage.started_at?'Stopped':'Not completed';
   return ({completed:'Done',attention:'Needs attention',paused:'Paused',running:'Cleaning',preparing:'Preparing',starting:'Starting'} as Record<string,string>)[stage.state]??'Not confirmed';
+}
+/** A confirmed pass proves floor coverage, not that water reached the floor. Vacuum passes use none. */
+export function stageWaterShortage(stage:RunStage):number|undefined {
+  return stage.mode==='vacuum'?undefined:stage.water_shortage_at;
+}
+export function roomWaterShortage(run:CleaningRun|undefined,roomId:string):number|undefined {
+  const times=(run?.stages??[]).filter(stage=>stage.target===roomId).map(stageWaterShortage).filter((at):at is number=>at!==undefined);
+  return times.length?Math.min(...times):undefined;
 }
 export function stageTime(stage:RunStage):{at:number;label:string}|undefined {
   if(stage.state==='completed') {

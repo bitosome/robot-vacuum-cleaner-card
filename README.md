@@ -234,6 +234,11 @@ Its summary shows confirmed rooms and the run state; expand it for the ordered r
 mode pills and times. Paused or interrupted runs open automatically. A room is complete
 only when every assigned pass is confirmed, including both parts of vacuum-then-mop
 and every repeat. A successful vacuum remains visible if mopping is interrupted.
+A confirmed mopping pass proves the floor was covered, not that water reached it: when
+the robot reported its own water tank empty during the pass, the pass shows **Water ran
+out** with the time, and the room tile reads **Cleaned · water ran out**. While the robot
+mops with an empty tank, a warning appears under the status. This needs companion 0.20.0
+or newer.
 Final dock care is tracked separately from successful floor cleaning.
 
 Refilling water, clearing the queue, controlling an app-started clean, editing the next

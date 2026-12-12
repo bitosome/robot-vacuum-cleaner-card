@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.23.0 — 2026-12-12
+
+- A mopping pass that ran out of water says so. With queue companion 0.20.0 or newer, the room tile reads **Cleaned · water ran out** with a water-alert icon, and the pass in **Sequence activity** shows **Water ran out** with the time the robot reported its tank empty. The pass stays confirmed: it covered the floor, part of it without water. Vacuum passes are never marked.
+- While the robot is mopping with an empty tank, a warning says so under the status, also for a job started outside the card.
+- **Errors & warnings** lists "Robot water tank empty" with its room and resolution time.
+- Older companions report none of this, and the card shows nothing new with them.
+
 ## 0.22.0 — 2026-11-29
 
 - Routes follow the LocalRock app. Vacuum rooms and Vacuum & mop rooms offer every route (Standard, Deep, Deep+, Fast); Vacuum then mop offers Standard and Fast only. A vacuum room shows its route pill and sends its route; one saved without a route loads and runs on Standard. Needs queue companion 0.19.0 for the new route table; with an older companion Vacuum still shows no route.

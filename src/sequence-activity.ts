@@ -1,7 +1,7 @@
 import {html,nothing} from 'lit';
 import {formatHassDateTime,type FormatHass} from './shared/card-primitives';
 import {MODE_ICONS,MODE_LABELS} from './manual-setup';
-import {runRooms,runStateLabel,stageStateLabel,stageTime,type CleaningRun} from './run-history';
+import {runRooms,runStateLabel,stageStateLabel,stageTime,stageWaterShortage,type CleaningRun} from './run-history';
 import {renderDockCleanup} from './dock-cleanup-view';
 
 interface ActivityOptions {
@@ -41,8 +41,10 @@ export function renderSequenceActivity(options:ActivityOptions) {
           const label=`${MODE_LABELS[stage.mode]}${same.length>1?` ${number}/${same.length}`:''}`;
           const current=live?.stageIndex===stage.index && ['running','paused'].includes(stage.state);
           const state=current?live.stageLabel:stageStateLabel(stage,run);
-          const tone=current||['attention','paused'].includes(stage.state)?'warning':stage.state==='completed'?'success':stage.state==='running'?'accent':'neutral';
-          return html`<span class="family-chip activity-stage ${current?'paused':stage.state}" data-tone=${tone} data-history-stage=${stage.index} title=${current?`${label}: ${state}`:stage.reason??`${label}: ${state}`}><ha-icon .icon=${MODE_ICONS[stage.mode]} aria-hidden="true"></ha-icon><span class="activity-stage-text"><span>${label} · ${state}</span>${when?time(when.at,when.label):stage.state==='completed'?html`<span class="activity-time-unknown">Time unavailable</span>`:nothing}</span><ha-icon class="activity-status-icon" .icon=${current?'mdi:battery-charging':statusIcon(stage.state)} aria-hidden="true"></ha-icon></span>`;
+          const water=stageWaterShortage(stage);
+          const waterNote=water?`The robot reported an empty water tank at ${format(water,true)}. Mopping after that ran without water.`:'';
+          const tone=current||water||['attention','paused'].includes(stage.state)?'warning':stage.state==='completed'?'success':stage.state==='running'?'accent':'neutral';
+          return html`<span class="family-chip activity-stage ${current?'paused':stage.state}" data-tone=${tone} data-history-stage=${stage.index} ?data-water-shortage=${!!water} title=${[current?`${label}: ${state}`:stage.reason??`${label}: ${state}`,waterNote].filter(Boolean).join('. ')}><ha-icon .icon=${MODE_ICONS[stage.mode]} aria-hidden="true"></ha-icon><span class="activity-stage-text"><span>${label} · ${state}</span>${when?time(when.at,when.label):stage.state==='completed'?html`<span class="activity-time-unknown">Time unavailable</span>`:nothing}${water?html`<span class="activity-water">Water ran out ${time(water,'Robot water tank empty')}</span>`:nothing}</span><ha-icon class="activity-status-icon" .icon=${current?'mdi:battery-charging':water?'mdi:water-alert-outline':statusIcon(stage.state)} aria-hidden="true"></ha-icon></span>`;
         })}</div>
       </li>`)}</ol>
       ${run.dock_cleanup?renderDockCleanup(run.dock_cleanup,{hass:options.hass}):run.stages.every(stage=>stage.state==='completed') && run.state!=='completed'?html`<p class="activity-note">Floor cleaning is confirmed. Final docking and dock care are not yet confirmed.</p>`:nothing}

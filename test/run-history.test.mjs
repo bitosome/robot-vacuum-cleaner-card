@@ -8,7 +8,7 @@ const cleanupSource=await readFile(new URL('../src/dock-cleanup.ts',import.meta.
 const cleanupModule=ts.transpileModule(cleanupSource,{compilerOptions:{target:ts.ScriptTarget.ES2020,module:ts.ModuleKind.ESNext}}).outputText;
 const cleanupUrl=`data:text/javascript;base64,${Buffer.from(cleanupModule).toString('base64')}`;
 const moduleSource=outputText.replace("'./dock-cleanup'",JSON.stringify(cleanupUrl));
-const {cleaningRuns,runRooms,runStateLabel,stageStateLabel,stageTime}=await import(`data:text/javascript;base64,${Buffer.from(moduleSource).toString('base64')}`);
+const {cleaningRuns,runRooms,runStateLabel,stageStateLabel,stageTime,stageWaterShortage,roomWaterShortage}=await import(`data:text/javascript;base64,${Buffer.from(moduleSource).toString('base64')}`);
 const vacuum='vacuum.rover';
 const stage=(index,target,mode,state,extra={})=>({index,target,mode,state,...extra});
 const history=(extra={})=>({run_id:'run-1',vacuum,state:'attention',assigned_at:1791871200,rooms:[{id:'0_1',name:'Kitchen'},{id:'0_2',name:'Hall'}],stages:[stage(0,'0_1','vacuum','completed',{finished_at:1791871500}),stage(1,'0_1','mop','attention',{started_at:1791871560}),stage(2,'0_2','vacuum_mop','pending')],interruptions:[{at:1791871600,reason:'Refill clean-water tank.'}],...extra});
@@ -103,4 +103,13 @@ test('malformed or older queue-change fields do not discard cleaning evidence or
   assert.deepEqual(run.edits[0].after_room_ids,[]);
   assert.deepEqual(run.edits[0].added_room_ids,['0_2']);
   assert.deepEqual(run.edits[0].removed_rooms,[{id:'0_3',name:'Office'}]);
+});
+test('water shortage is read per mopping pass, ignores vacuum passes and drops invalid times',()=>{
+  const stages=[stage(0,'0_1','vacuum','completed',{water_shortage_at:50}),stage(1,'0_1','mop','completed',{water_shortage_at:90}),
+    stage(2,'0_1','mop','completed',{water_shortage_at:70}),stage(3,'0_2','vacuum_mop','completed',{water_shortage_at:'soon'}),stage(4,'0_2','vacuum_mop','completed',{water_shortage_at:-1})];
+  const [run]=cleaningRuns(sensor(history({stages,faults:[{at:70,source:'water',code:'water_shortage',message:'Robot water tank empty',room_id:'0_1'},{at:71,source:'browser',message:'Invented'}]})),vacuum);
+  assert.deepEqual(run.stages.map(stageWaterShortage),[undefined,90,70,undefined,undefined]);
+  assert.equal(roomWaterShortage(run,'0_1'),70);assert.equal(roomWaterShortage(run,'0_2'),undefined);
+  assert.equal(roomWaterShortage(undefined,'0_1'),undefined);
+  assert.deepEqual(run.faults.map(fault=>fault.source),['water']);
 });
