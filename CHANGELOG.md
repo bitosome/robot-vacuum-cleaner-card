@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Space Hub look: rooms and panels use the family tile face with 8px gaps. A room's icon sits in a round disc that fills with the accent colour when the room is selected and with the active colour while it is being cleaned; this replaces the coloured border.
+- Room states, recovery notes and run times use the readable text tones, also on a selected or active room. The number of the room being cleaned is dark on blue, like its icon.
+- Needs `@bitosome/ha-card-ui` 1.14.0.
+
 ## 0.23.0 — 2026-12-12
 
 - A mopping pass that ran out of water says so. With queue companion 0.20.0 or newer, the room tile reads **Cleaned · water ran out** with a water-alert icon, and the pass in **Sequence activity** shows **Water ran out** with the time the robot reported its tank empty. The pass stays confirmed: it covered the floor, part of it without water. Vacuum passes are never marked.
