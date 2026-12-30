@@ -1,10 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.24.0 — 2026-12-30
 
 - Space Hub look: rooms and panels use the family tile face with 8px gaps. A room's icon sits in a round disc that fills with the accent colour when the room is selected and with the active colour while it is being cleaned; this replaces the coloured border.
 - Room states, recovery notes and run times use the readable text tones, also on a selected or active room. The number of the room being cleaned is dark on blue, like its icon.
-- Needs `@bitosome/ha-card-ui` 1.14.0.
+- Uses `@bitosome/ha-card-ui` 1.14.0.
 
 ## 0.23.0 — 2026-12-12
 
