@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.25.0 — 2026-12-31
+
+- One kind of tile everywhere: the icon in a round disc on the left, the name and its value beside it. All tiles and rows share the same left and right edges; rooms are no longer set in.
+- The robot's icon, name and battery moved out of the status tile to the top of the card. The icon lights up while the robot cleans.
+- The status tile holds the state, the progress and one main action. The area and time of the current pass are small readings with an icon. **Return to dock** no longer competes with **Resume robot**, **Continue now** or a recovery action: it is the main action only when there is no other.
+- **Find, Dock, Map, Settings, Care** and **Details** are six tiles below the status, three to a row. A tool is hidden or disabled in the same cases as before.
+- **Sequence activity** and **Room defaults** are rows with their icon on the left. Room defaults shows the default mode at its end; its saving state is its second line. "Shared plan" and the saving state of the plan moved beside the **Rooms** heading.
+- A room is one compact tile, about 72 pixels high instead of 126: drag handle, icon, name with its settings in one line of text, sequence number, cog and switch. Long settings wrap instead of being cut. While nothing can be switched, the cog takes the end of the tile, and rooms outside the clean no longer show a clock.
+- Dialogs: every setting has its icon in a disc on the left. Do not disturb, child lock and off-peak charging are switches; the words On and Off are gone.
+- Uses `@bitosome/ha-card-ui` 2.0.0.
+
 ## 0.24.0 — 2026-12-30
 
 - Space Hub look: rooms and panels use the family tile face with 8px gaps. A room's icon sits in a round disc that fills with the accent colour when the room is selected and with the active colour while it is being cleaned; this replaces the coloured border.
