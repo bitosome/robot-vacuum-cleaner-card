@@ -136,12 +136,20 @@ test('live charging does not overwrite the labels of an earlier sequence',async(
 });
 
 
+/** A confirmation is the family's: its text without a tile face, and two equal buttons in the footer. */
+const confirmationLooksShared=card=>{
+  const dialog=root(card).querySelector('.recovery-dialog'),text=dialog.querySelector('.family-dialog-body .family-message');
+  assert.ok(text&&text.id===dialog.getAttribute('aria-describedby'));
+  assert.equal(dialog.querySelectorAll('.family-dialog-body .family-surface').length,0,'The text has no tile face');
+  assert.equal(dialog.querySelectorAll('.family-dialog-footer.equal > .family-action').length,2,'Cancel and confirm share the footer equally');
+};
+
 test('latched water warning requires a refill confirmation without sending a command on open or cancel',async()=>{
   const {card,calls}=await fixture({phase:'attention',job:'off',water:'water_empty',attributes:{robot_job:'off',continuation_action:'retry_stage',continuation_ready:true,continuation_requires_water_ack:true}});
   action(card,'continue-sequence').click();await settle(card);
   assert.equal(root(card).querySelector('.recovery-dialog').open,true);
   assert.match(root(card).querySelector('.recovery-dialog').textContent,/filled and reseated/);assert.equal(calls.length,0);
-  assert.ok(root(card).querySelector('.recovery-dialog .family-dialog-footer.equal'),'Cancel and confirm share the footer equally');
+  confirmationLooksShared(card);
   assert.equal(action(card,'cancel-refill').hasAttribute('data-family-initial-focus'),true);
   action(card,'cancel-refill').click();await settle(card);assert.equal(calls.length,0);
   assert.equal(root(card).querySelector('.recovery-dialog'),null);
@@ -240,6 +248,7 @@ for(const state of ['paused','docked']) test(`restart resume of a ${state} nativ
   action(card,'resume-after-restart').click();await settle(card);
   assert.equal(root(card).querySelector('.recovery-dialog').open,true);
   assert.match(root(card).querySelector('.recovery-dialog').textContent,/unfinished job.*remaining rooms will continue only after its cleaning record matches this pass/s);
+  confirmationLooksShared(card);
   assert.deepEqual(calls,[]);
   action(card,'cancel-restart-resume').click();await settle(card);assert.deepEqual(calls,[]);
   action(card,'resume-after-restart').click();await settle(card);

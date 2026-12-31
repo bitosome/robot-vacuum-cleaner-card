@@ -2,13 +2,13 @@ import {html,nothing} from 'lit';
 import {formatHassDateTime,pendingIndicator,rowCopy,rowDisc,type FormatHass} from './shared/card-primitives';
 import {DOCK_ACTIONS,cleanupActions,cleanupComplete,cleanupLabel,cleanupSkipped,type DockCleanup} from './dock-cleanup';
 
-/** The checkpoint of the care the dock owes: a tile of the Dock page, or `inset` in the activity's tile. */
+/** The checkpoint of the care the dock owes: a tile of the Dock page, or `inset`: a part of the activity's tile, with its face and edges. */
 export function renderDockCleanup(cleanup:DockCleanup,options:{hass?:FormatHass;inset?:boolean;retry?():void;disabled?:boolean;pending?:boolean;skip?():void;skipDisabled?:boolean;skipping?:boolean}={}) {
   const format=(value:number)=>formatHassDateTime(options.hass,value*1000,{year:false});
   const skipped=cleanupSkipped(cleanup),actions=cleanupActions(cleanup);
   // The step that waits for the owner is the first one the dock has not confirmed.
   const stuck=cleanup.state==='attention'?actions.find(key=>cleanup.actions[key]?.state!=='completed'):undefined;
-  return html`<section class="family-group dock-cleanup ${options.inset?'inset':'family-surface'}" aria-label="Dock care" data-cleanup-state=${cleanup.state}>
+  return html`<section class=${options.inset?'family-group dock-cleanup':'family-surface family-group dock-cleanup'} aria-label="Dock care" data-cleanup-state=${cleanup.state}>
     <h3>${cleanupLabel(cleanup)}</h3>
     ${actions.map(key=>{
       const step=cleanup.actions[key],copy=DOCK_ACTIONS[key],done=step?.state==='completed',busy=['running','commanded'].includes(step?.state??'')&&!skipped;

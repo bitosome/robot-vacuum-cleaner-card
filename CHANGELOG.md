@@ -10,7 +10,7 @@
 - A room is one compact tile, about 72 pixels high instead of 126: drag handle, icon, name with its settings in one line of text, sequence number, cog and switch. Long settings wrap instead of being cut. While nothing can be switched, the cog takes the end of the tile. The number, the cog and the switch stand in the middle of the tile at every width.
 - During a clean, a room says **Cleaned**, **Cleaning** or **Queued** in words only. The check mark and the clock beside its number are gone; what they said is in the tooltip and the description for screen readers.
 - Dialogs: settings, dock actions, care and details stand on tiles, without lines between the settings. Every setting has its own icon in a disc on the left; **Mode** no longer shows the same drop as **Water flow**. Do not disturb, child lock and off-peak charging are switches; the words On and Off are gone. The voice volume shows its value while you drag.
-- Dialogs: notes such as "Changes apply to the robot immediately." stand under the settings in small text. A footer appears only with buttons. "Live state from Home Assistant" is gone.
+- Dialogs: notes such as "Changes apply to the robot immediately." stand under the settings in small text. A footer appears only with buttons. "Live state from Home Assistant" is gone. A question such as "Clean-water tank refilled?" is plain text above two equal buttons.
 - **Room defaults**: **Apply to all rooms** has a row of its own; **Reload shared settings** and **Refresh rooms** share the next one. **Zones & areas** and **Sequence activity** open like every other list of the family.
 - Uses `@bitosome/ha-card-ui` 2.0.0.
 

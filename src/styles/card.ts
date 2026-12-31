@@ -17,7 +17,6 @@ export const cardStyles = css`
   button:focus-visible, summary:focus-visible { outline: 3px solid var(--robot-accent); outline-offset: 3px; }
   ha-icon { width: 22px; height: 22px; --mdc-icon-size: 22px; flex: 0 0 22px; display: inline-flex; }
   p { margin:0; }
-  .family-notice { overflow-wrap:anywhere; }
   .battery { display:flex; align-items:center; gap:3px; color:var(--secondary-text-color); font-size:12px; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
 
   /* The job: its state, what is selected, how far it is, and the one thing to do next. */
@@ -35,8 +34,7 @@ export const cardStyles = css`
   .hero .family-hint { padding-inline:0; }
   .hero > .family-hint { margin-top:10px; }
   /* A fainter face inside a tile, as for its small readings; muted text on it is a little stronger. */
-  .recovery-note,.dock-cleanup.inset { --secondary-text-color:var(--family-muted-active); border-radius:calc(var(--tile-border-radius) - 4px); background:color-mix(in srgb,var(--primary-text-color) 4%,transparent); }
-  .recovery-note { margin-top:14px; font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
+  .recovery-note { --secondary-text-color:var(--family-muted-active); border-radius:calc(var(--tile-border-radius) - 4px); background:color-mix(in srgb,var(--primary-text-color) 4%,transparent); margin-top:14px; font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
   .recovery-heading { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 12px; }
   .recovery-heading span { color:var(--secondary-text-color); }
   /* A wide action has a row of its own; the others share the next one. */
@@ -53,7 +51,6 @@ export const cardStyles = css`
   summary { list-style:none; }
   summary::-webkit-details-marker { display:none; }
   details[open] > summary > .family-row-next { rotate:180deg; }
-  .family-disclosure-content .family-hint { padding-inline:0; }
 
   .plan-section { display:grid; gap:var(--tile-gap); min-width:0; }
   .room-defaults .family-control-copy { flex-basis:auto; }
@@ -125,7 +122,6 @@ export const cardStyles = css`
   .dock-cleanup > .family-control-row { flex-wrap:nowrap; }
   .map-view { display:grid; gap:var(--tile-gap); margin:0; }
   .map-view img { display:block; width:100%; height:auto; border-radius:var(--tile-border-radius); }
-  #recovery-description { font-size:14px; line-height:1.5; }
 
   .sequence-activity { min-width:0; }
   .sequence-activity > .family-disclosure-content { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
