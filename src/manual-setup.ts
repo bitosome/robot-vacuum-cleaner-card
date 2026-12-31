@@ -1,5 +1,6 @@
 import { html, nothing } from 'lit';
-import { UI_ICONS } from './shared/card-primitives';
+import { factRow } from './shared/card-primitives';
+import { detailsSummary } from './details-row';
 import { humanize } from './types';
 import type {DockControls} from './dock-cleanup';
 
@@ -101,11 +102,14 @@ export function renderZoneReport(caps: ManualCapabilities) {
   if (!mapped.length && !unassigned.length && !dropped.length) return nothing;
   const rooms = (caps.robot_rooms ?? []).length;
   const floors = (caps.robot_maps ?? []).map(map=>map.name).filter(Boolean) as string[];
-  return html`<details class="zone-report family-surface"><summary class="family-row"><span class="family-row-disc" data-tone="neutral"><ha-icon icon="mdi:floor-plan" aria-hidden="true"></ha-icon></span><span class="family-control-copy"><strong>Zones &amp; areas</strong>${rooms ? html`<small>${rooms} robot ${rooms===1?'room':'rooms'}${floors.length>1?` · ${floors.length} floors`:''}</small>`:nothing}</span><ha-icon class="row-chevron" .icon=${UI_ICONS.expand} aria-hidden="true"></ha-icon></summary>
-    ${caps.rooms_complete === false ? html`<p class="zone-note">Only the floor the robot is on could be read, so unlisted areas are not reported as missing.</p>`:nothing}
-    ${mapped.length ? html`<ul class="zone-groups">${mapped.map(group=>html`<li><span class="zone-area">${group.areaName}</span><span class="zone-rooms">${group.rooms.join(', ')}</span></li>`)}</ul>`:nothing}
-    ${unassigned.length ? html`<p class="zone-note" role="status">No Home Assistant area: ${unassigned.map(room=>`${room.label}${room.floor?` (${room.floor})`:''}`).join(', ')}. These rooms can still be selected directly.</p>`:nothing}
-    ${dropped.length ? html`<p class="zone-note">The robot no longer reports: ${dropped.map(area=>area.name).join(', ')}. Re-map those areas or remove the old rooms.</p>`:nothing}
+  return html`<details class="family-disclosure family-surface zone-report">${detailsSummary({label:'Zones & areas',icon:'mdi:floor-plan',
+      secondary:rooms ? `${rooms} robot ${rooms===1?'room':'rooms'}${floors.length>1?` · ${floors.length} floors`:''}`:undefined})}
+    <div class="family-disclosure-content">
+      ${caps.rooms_complete === false ? html`<p class="family-hint">Only the floor the robot is on could be read, so unlisted areas are not reported as missing.</p>`:nothing}
+      ${mapped.length ? html`<div class="family-facts">${mapped.map(group=>factRow({label:group.areaName,value:group.rooms.join(', ')}))}</div>`:nothing}
+      ${unassigned.length ? html`<p class="family-hint" role="status">No Home Assistant area: ${unassigned.map(room=>`${room.label}${room.floor?` (${room.floor})`:''}`).join(', ')}. These rooms can still be selected directly.</p>`:nothing}
+      ${dropped.length ? html`<p class="family-hint">The robot no longer reports: ${dropped.map(area=>area.name).join(', ')}. Re-map those areas or remove the old rooms.</p>`:nothing}
+    </div>
   </details>`;
 }
 export interface SetupRoom { id: string; name: string; setup: ManualSetup; customised: boolean; }
