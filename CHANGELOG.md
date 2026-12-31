@@ -4,11 +4,14 @@
 
 - One kind of tile everywhere: the icon in a round disc on the left, the name and its value beside it. All tiles and rows share the same left and right edges; rooms are no longer set in.
 - The robot's icon, name and battery moved out of the status tile to the top of the card. The icon lights up while the robot cleans.
-- The status tile holds the state, the progress and one main action. The area and time of the current pass are small readings with an icon. **Return to dock** no longer competes with **Resume robot**, **Continue now** or a recovery action: it is the main action only when there is no other.
+- The status tile holds the state, the progress and one main action. The area and time of the current pass are small readings with an icon. While the robot cleans, the tile is lit like every other active tile. **Return to dock** no longer competes with **Resume robot**, **Continue now** or a recovery action: it is the main action only when there is no other.
 - **Find, Dock, Map, Settings, Care** and **Details** are six tiles below the status, three to a row. A tool is hidden or disabled in the same cases as before.
 - **Sequence activity** and **Room defaults** are rows with their icon on the left. Room defaults shows the default mode at its end; its saving state is its second line. "Shared plan" and the saving state of the plan moved beside the **Rooms** heading.
-- A room is one compact tile, about 72 pixels high instead of 126: drag handle, icon, name with its settings in one line of text, sequence number, cog and switch. Long settings wrap instead of being cut. While nothing can be switched, the cog takes the end of the tile, and rooms outside the clean no longer show a clock.
-- Dialogs: every setting has its icon in a disc on the left. Do not disturb, child lock and off-peak charging are switches; the words On and Off are gone.
+- A room is one compact tile, about 72 pixels high instead of 126: drag handle, icon, name with its settings in one line of text, sequence number, cog and switch. Long settings wrap instead of being cut. While nothing can be switched, the cog takes the end of the tile. The number, the cog and the switch stand in the middle of the tile at every width.
+- During a clean, a room says **Cleaned**, **Cleaning** or **Queued** in words only. The check mark and the clock beside its number are gone; what they said is in the tooltip and the description for screen readers.
+- Dialogs: settings, dock actions, care and details stand on tiles, without lines between the settings. Every setting has its own icon in a disc on the left; **Mode** no longer shows the same drop as **Water flow**. Do not disturb, child lock and off-peak charging are switches; the words On and Off are gone. The voice volume shows its value while you drag.
+- Dialogs: notes such as "Changes apply to the robot immediately." stand under the settings in small text. A footer appears only with buttons. "Live state from Home Assistant" is gone.
+- **Room defaults**: **Apply to all rooms** has a row of its own; **Reload shared settings** and **Refresh rooms** share the next one. **Zones & areas** and **Sequence activity** open like every other list of the family.
 - Uses `@bitosome/ha-card-ui` 2.0.0.
 
 ## 0.24.0 — 2026-12-30
