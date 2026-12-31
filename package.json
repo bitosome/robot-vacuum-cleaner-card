@@ -15,7 +15,7 @@
     "check": "npm run typecheck && npm run build && npm test"
   },
   "dependencies": {
-    "@bitosome/ha-card-ui": "https://github.com/bitosome/ha-card-ui/releases/download/v1.14.0/bitosome-ha-card-ui-1.14.0.tgz",
+    "@bitosome/ha-card-ui": "https://github.com/bitosome/ha-card-ui/releases/download/v2.0.0/bitosome-ha-card-ui-2.0.0.tgz",
     "lit": "^3.3.1"
   },
   "devDependencies": {
