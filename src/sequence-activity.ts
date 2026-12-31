@@ -1,5 +1,5 @@
 import {html,nothing} from 'lit';
-import {formatHassDateTime,type FormatHass} from './shared/card-primitives';
+import {formatHassDateTime,UI_ICONS,type FormatHass} from './shared/card-primitives';
 import {MODE_ICONS,MODE_LABELS} from './manual-setup';
 import {runRooms,runStateLabel,stageStateLabel,stageTime,stageWaterShortage,type CleaningRun} from './run-history';
 import {renderDockCleanup} from './dock-cleanup-view';
@@ -26,8 +26,9 @@ export function renderSequenceActivity(options:ActivityOptions) {
   const format=(at:number,full=false)=>formatHassDateTime(options.hass,at*1000,{year:full});
   const time=(at:number|undefined,label:string)=>at?html`<time datetime=${new Date(at*1000).toISOString()} title=${`${label}: ${format(at,true)}`} aria-label=${`${label}: ${format(at,true)}`}>${format(at)}</time>`:nothing;
   const statusIcon=(state:string)=>state==='completed'?'mdi:check-circle-outline':['attention','paused'].includes(state)?'mdi:pause-circle-outline':state==='cancelled'?'mdi:stop-circle-outline':['preparing','starting','running'].includes(state)?'mdi:progress-clock':'mdi:clock-outline';
-  return html`<details class="surface sequence-activity" data-run-id=${run.run_id} ?open=${['attention','paused'].includes(run.state)}>
-    <summary><ha-icon icon="mdi:clipboard-text-clock-outline" aria-hidden="true"></ha-icon><span class="activity-heading"><strong>${run.previous?'Earlier sequence':'Sequence activity'}</strong><span>${done} / ${rooms.length} ${rooms.length===1?'room':'rooms'} · ${stateLabel(run)}</span></span><ha-icon class="activity-chevron" icon="mdi:chevron-down" aria-hidden="true"></ha-icon></summary>
+  // A native disclosure with the face of the shared rows: its content stays in the page, so find-in-page opens it.
+  return html`<details class="family-surface sequence-activity" data-run-id=${run.run_id} ?open=${['attention','paused'].includes(run.state)}>
+    <summary class="family-row"><span class="family-row-disc" data-tone=${run.state==='attention'?'warning':'neutral'}><ha-icon icon="mdi:clipboard-text-clock-outline" aria-hidden="true"></ha-icon></span><span class="family-control-copy"><strong>${run.previous?'Earlier sequence':'Sequence activity'}</strong><small>${done} / ${rooms.length} ${rooms.length===1?'room':'rooms'} · ${stateLabel(run)}</small></span><ha-icon class="row-chevron" .icon=${UI_ICONS.expand} aria-hidden="true"></ha-icon></summary>
     <div class="activity-body">
       ${options.runs.length>1?html`<label class="activity-run-select"><span class="family-visually-hidden">Choose a cleaning sequence</span><select aria-label="Choose a cleaning sequence" .value=${run.run_id} @change=${(event:Event)=>options.select((event.target as HTMLSelectElement).value)}>${options.runs.map((item,index)=>html`<option value=${item.run_id} ?selected=${item.run_id===run.run_id}>${index===0?'Latest':'Earlier'} · ${item.assigned_at?format(item.assigned_at):'Time unavailable'} · ${runRooms(item).length} rooms · ${stateLabel(item)}</option>`)}</select></label>`:nothing}
       <div class="activity-meta"><span>${count} / ${run.stages.length} ${run.stages.length===1?'pass':'passes'} confirmed</span>${time(run.assigned_at,'Sequence assigned')}</div>

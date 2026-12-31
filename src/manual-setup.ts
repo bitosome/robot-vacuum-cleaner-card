@@ -1,4 +1,5 @@
 import { html, nothing } from 'lit';
+import { UI_ICONS } from './shared/card-primitives';
 import { humanize } from './types';
 import type {DockControls} from './dock-cleanup';
 
@@ -100,7 +101,7 @@ export function renderZoneReport(caps: ManualCapabilities) {
   if (!mapped.length && !unassigned.length && !dropped.length) return nothing;
   const rooms = (caps.robot_rooms ?? []).length;
   const floors = (caps.robot_maps ?? []).map(map=>map.name).filter(Boolean) as string[];
-  return html`<details class="zone-report"><summary>Zones &amp; areas${rooms ? html`<span class="zone-count">${rooms} robot ${rooms===1?'room':'rooms'}${floors.length>1?` · ${floors.length} floors`:''}</span>`:nothing}</summary>
+  return html`<details class="zone-report family-surface"><summary class="family-row"><span class="family-row-disc" data-tone="neutral"><ha-icon icon="mdi:floor-plan" aria-hidden="true"></ha-icon></span><span class="family-control-copy"><strong>Zones &amp; areas</strong>${rooms ? html`<small>${rooms} robot ${rooms===1?'room':'rooms'}${floors.length>1?` · ${floors.length} floors`:''}</small>`:nothing}</span><ha-icon class="row-chevron" .icon=${UI_ICONS.expand} aria-hidden="true"></ha-icon></summary>
     ${caps.rooms_complete === false ? html`<p class="zone-note">Only the floor the robot is on could be read, so unlisted areas are not reported as missing.</p>`:nothing}
     ${mapped.length ? html`<ul class="zone-groups">${mapped.map(group=>html`<li><span class="zone-area">${group.areaName}</span><span class="zone-rooms">${group.rooms.join(', ')}</span></li>`)}</ul>`:nothing}
     ${unassigned.length ? html`<p class="zone-note" role="status">No Home Assistant area: ${unassigned.map(room=>`${room.label}${room.floor?` (${room.floor})`:''}`).join(', ')}. These rooms can still be selected directly.</p>`:nothing}

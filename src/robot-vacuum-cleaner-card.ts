@@ -9,13 +9,13 @@ import {loadNativeSortable} from './native-sortable';
 import {sequenceProgress} from './sequence-progress';
 import {cleaningRuns, roomWaterShortage, type CleaningRun} from './run-history';
 import {renderSequenceActivity} from './sequence-activity';
-import {renderRoomSettings,renderSettingPills,settingsSummary} from './room-settings';
+import {renderRoomSettings,renderSettingsLine,settingsSummary} from './room-settings';
 import {dockServiceLabel, passiveMopDrying, returningToDock} from './robot-status';
 import {cleanupLabel,cleanupSettled,readDockCleanup,type DockControls} from './dock-cleanup';
 import { panelKeys, renderDevicePanel, panelTitles, type DevicePanel } from './device-panel';
 import { designTokens } from './shared/design-tokens';
-import { familyStyles, headerStyles, dialogStyles, FamilyFlowController, renderFamilyDialog, componentStyles, notice, asyncState, pendingIndicator, stateChip, levelMeter, UI_ICONS } from './shared/card-primitives';
-import { buildGlow, glowStyles, type PulseColors } from './shared/glow';
+import { familyStyles, headerStyles, dialogStyles, telemetryStyles, FamilyFlowController, renderFamilyDialog, componentStyles, controlStyles, fieldStyles, tileStyles, controlRow, deviceTile, navigationRow, notice, asyncState, pendingIndicator, levelMeter, telemetry, UI_ICONS, type TelemetryItem } from './shared/card-primitives';
+import { buildGlow, glowStyles, tileGlow, type PulseColors } from './shared/glow';
 import { cardStyles } from './styles/card';
 import { available, BAD, humanize, numeric, QUEUE_ACTIVE, validateConfig, type CardConfig, type EntityState, type Hass, type RoomConfig } from './types';
 
@@ -29,7 +29,7 @@ const quietError = (state?: string) => !state || ['none','ok','no_error','0','un
 
 @customElement('robot-vacuum-cleaner-card')
 export class RobotVacuumCleanerCard extends LitElement {
-  static styles = [designTokens, cardStyles, familyStyles, headerStyles, dialogStyles, componentStyles, glowStyles];
+  static styles = [designTokens, familyStyles, headerStyles, telemetryStyles, dialogStyles, componentStyles, controlStyles, fieldStyles, tileStyles, glowStyles, cardStyles];
   @property({attribute:false}) hass?: Hass;
   @state() private config?: CardConfig;
   @state() private selected: string[] = [];
@@ -983,7 +983,7 @@ export class RobotVacuumCleanerCard extends LitElement {
         <button class="family-action primary" data-action="continue-sequence" aria-busy=${ariaBusy(continuing)} ?disabled=${blocked} @click=${()=>this.continueRetained()}>${lead(continuing,this.continuationAction==='retry_stage'?'mdi:restart':'mdi:play')}${continuing?'Continuing…':this.continuationLabel}</button>
         ${!this.continuationReady?html`<p class="recovery-hint" role="status">${this.continuationReason}</p>`:nothing}
         ${this.continuationReady&&this.barrierActive?html`<p class="recovery-hint" role="status">${this.barrierNotice}</p>`:nothing}
-        ${failed?html`<details class="recovery-details"><summary>Interruption details</summary><p>${failed}</p></details>`:nothing}
+        ${failed?html`<details class="recovery-details"><summary>Interruption details<ha-icon class="row-chevron" .icon=${UI_ICONS.expand} aria-hidden="true"></ha-icon></summary><p>${failed}</p></details>`:nothing}
         <button class="family-action quiet" data-action="clear-queue" aria-busy=${ariaBusy(clearing)} ?disabled=${!this.queueReady || !!this.request} @click=${()=>this.command('cancel')}>${lead(clearing,'mdi:close-circle-outline')}${clearing?'Clearing…':'Clear sequence'}</button><p class="recovery-hint">Clearing keeps recorded activity and your saved plan. It does not stop or move the robot.</p></section>`;
     }
     return html`<section class="recovery-note" aria-label="Previous cleaning sequence"><div class="recovery-heading"><strong>Previous sequence stopped</strong><span>${this.completed} of ${this.stages.length || this.queueTargets.length || 0} passes completed</span></div>${failed ? html`<p>${failed}</p>`:nothing}<button class="family-action ${this.recoveryReady?'quiet':'primary'}" data-action="clear-queue" aria-busy=${ariaBusy(this.request?.kind==='cancel')} ?disabled=${!this.queueReady || this.request?.kind==='cancel'} @click=${()=>this.command('cancel')}>${lead(this.request?.kind==='cancel','mdi:close-circle-outline')}${this.request?.kind==='cancel'?'Clearing…':'Clear stopped sequence'}</button><p class="recovery-hint">${this.historySupported?'Clearing releases the stopped queue. Recorded activity and your saved plan are kept; the robot does not move.':'Clearing dismisses this run. It does not move the robot or change your saved plan.'}</p></section>`;
@@ -996,9 +996,10 @@ export class RobotVacuumCleanerCard extends LitElement {
     if(this.cleanupPending)return html`<div class="actions">${this.dockCleanup!.state==='attention'?html`<button class="family-action primary" data-action="resume-dock-cleanup" aria-busy=${ariaBusy(kind==='resume_dock_cleanup')} ?disabled=${blocked||!this.dockCleanup!.retry_allowed||!this.hass?.services?.robot_cleaner_queue?.control} @click=${()=>this.command('resume_dock_cleanup')}>${lead(kind==='resume_dock_cleanup','mdi:restart')}${kind==='resume_dock_cleanup'?'Resuming…':'Resume dock care'}</button>`:nothing}${dockAction()}${this.cleanupSkippable?html`<button class="family-action quiet" data-action="skip-dock-cleanup" aria-label="Skip dock care" title="Skip dock care. The robot is released for new cleaning; the bin and mops are not marked clean." aria-busy=${ariaBusy(kind==='skip_dock_cleanup')} ?disabled=${this.skipBlocked} @click=${()=>this.command('skip_dock_cleanup')}>${lead(kind==='skip_dock_cleanup','mdi:debug-step-over')}${kind==='skip_dock_cleanup'?'Skipping…':'Skip'}</button>`:nothing}</div>`;
     if (this.phase==='finishing') return nothing;
     // Retained plans have their own recovery action. Getting an idle robot home
-    // remains independent of whether that plan can start or continue.
+    // remains independent of whether that plan can start or continue. The hero has one
+    // primary action, and here it is the recovery's.
     if (!this.jobActive && (this.continuationSupported || this.phase==='attention' && !this.recoveryReady)) {
-      return this.canReturnToDock ? html`<div class="actions">${dockAction(true)}</div>`:nothing;
+      return this.canReturnToDock ? html`<div class="actions">${dockAction()}</div>`:nothing;
     }
     if (this.jobActive || this.queueActive) {
       const paused = this.vacuum?.state === 'paused' || this.phase === 'paused';
@@ -1009,7 +1010,7 @@ export class RobotVacuumCleanerCard extends LitElement {
         ${this.restartResumeSupported?html`<button class="family-action primary" data-action="resume-after-restart" aria-busy=${ariaBusy(kind==='resume_now')} ?disabled=${blocked || !this.restartResumeReady || !this.hass?.services?.robot_cleaner_queue?.control} @click=${()=>this.resumeAfterRestart()}>${lead(kind==='resume_now','mdi:play')}${kind==='resume_now'?'Resuming…':this.vacuum?.state==='docked'?'Continue now':'Resume robot'}</button>`:nothing}
         ${this.resumeNowSupported?html`<button class="family-action primary" data-action="resume-now" aria-busy=${ariaBusy(kind==='resume_now')} ?disabled=${blocked || !this.resumeNowReady || !this.hass?.services?.robot_cleaner_queue?.control} @click=${()=>this.command('resume_now')}>${lead(kind==='resume_now','mdi:play')}${kind==='resume_now'?'Continuing…':'Continue now'}</button>`:nothing}
         ${canPause ? html`<button class="family-action primary" data-action=${paused ? 'resume':'pause'} aria-busy=${ariaBusy(toggling)} ?disabled=${blocked || (paused && !this.feature(8192))} @click=${()=>this.command(paused ? 'resume':'pause')}>${lead(toggling,paused ? 'mdi:play':'mdi:pause')}${toggling ? (kind==='pause'?'Pausing…':'Resuming…') : paused ? 'Resume':'Pause'}</button>`:nothing}
-        ${dockAction(!canPause)}
+        ${dockAction(!canPause && !this.restartResumeSupported && !this.resumeNowSupported)}
         ${this.feature(8) && this.modernController && !servicing ? html`<button class="family-action" data-action="stop" aria-busy=${ariaBusy(kind==='stop')} ?disabled=${blocked} @click=${()=>this.command('stop')}>${lead(kind==='stop','mdi:stop')}${kind==='stop'?'Stopping…':this.chargingBreak?'Stop sequence':'Stop'}</button>`:nothing}
       </div>${this.restartResumeSupported&&!this.restartResumeReady&&this.queue?.attributes.restart_resume_reason?html`<p class="hint" role="status">${this.queue.attributes.restart_resume_reason}</p>`:nothing}${this.resumeNowSupported&&!this.resumeNowReady&&this.queue?.attributes.resume_now_reason?html`<p class="hint" role="status">${this.queue.attributes.resume_now_reason}</p>`:nothing}${this.barrierActive && !this.blocked ? html`<p class="hint" role="status">${this.barrierNotice}</p>`:nothing}`;
     }
@@ -1043,9 +1044,10 @@ export class RobotVacuumCleanerCard extends LitElement {
     const canLocate=this.feature(512);
     const count=visiblePanels.length+(canLocate?1:0);
     if (!count) return nothing;
-    return html`<div class="utilities" role="group" aria-label="Robot tools" style=${`--utility-columns:${Math.min(3,count)};--utility-wide-columns:${count}`}>
-      ${canLocate?html`<button data-action="locate" title="Play a sound to find the robot" ?disabled=${!this.robotReady || this.deviceSending} @click=${()=>this.deviceCommand('locate')}><ha-icon icon="mdi:volume-high" aria-hidden="true"></ha-icon><span>Find</span></button>`:nothing}
-      ${visiblePanels.map(([panel,label,mdi])=>html`<button data-panel=${panel} aria-haspopup="dialog" title=${panel==='dock'?'Dock controls':`Open ${label.toLowerCase()}`} @click=${(event:Event)=>this.openPanel(panel,event.currentTarget as HTMLElement)}><ha-icon .icon=${mdi} aria-hidden="true"></ha-icon><span>${label}</span></button>`)}
+    // The tools are tiles of the card's one grid: Find acts, the others open a page.
+    return html`<div class="tools family-tile-grid" role="group" aria-label="Robot tools">
+      ${canLocate?html`<button type="button" class="family-device-face" data-action="locate" title="Play a sound to find the robot" ?disabled=${!this.robotReady || this.deviceSending} @click=${()=>this.deviceCommand('locate')}>${deviceTile({name:'Find',icon:'mdi:volume-high'})}</button>`:nothing}
+      ${visiblePanels.map(([panel,label,mdi])=>html`<button type="button" class="family-device-face" data-panel=${panel} aria-haspopup="dialog" title=${panel==='dock'?'Dock controls':`Open ${label.toLowerCase()}`} @click=${(event:Event)=>this.openPanel(panel,event.currentTarget as HTMLElement)}>${deviceTile({name:label,icon:mdi})}</button>`)}
     </div>`;
   }
   private editSetup(id:string|undefined, patch:Partial<ManualSetup>) {
@@ -1103,22 +1105,41 @@ export class RobotVacuumCleanerCard extends LitElement {
     const overlays={...this.planSetups};delete overlays[id];this.planSetups=overlays;
     this.planEdited=true;this.planDraftTouched=true;this.preferencesDirty=true;this.preferencesMessage='';
   }
-  private renderPreferencesStatus() {
+  /** Where shared settings stand. The row on the card says it itself; the dialog has no such row. */
+  private get preferencesProgress() { return this.sharedPlan&&!this.preferencesSaveError ? this.savingPreferences?'Saving…':this.preferencesDirty?'Changes pending':'' : ''; }
+  private renderPreferencesStatus(onCard=false) {
     if(!this.hass?.services?.robot_cleaner_queue?.save_preferences)return nothing;
-    const dirty=this.preferencesDirty||this.savingPreferences;
-    return html`${dirty?html`<div class="preferences-toolbar" role="status"><span class="preferences-label">${this.sharedPlan?(this.preferencesSaveError?'Settings not saved':this.savingPreferences?'Saving…':'Changes pending'):'Unsaved room settings'}</span><div class="preferences-actions">${!this.sharedPlan?this.renderSavePreferences():this.preferencesSaveError?html`<button class="family-action quiet" @click=${()=>this.savePreferences()}>Retry</button><button class="family-action quiet" @click=${()=>this.reloadPreferences()}>Reload shared settings</button>`:nothing}</div></div>`:nothing}
+    const dirty=(this.preferencesDirty||this.savingPreferences)&&!(onCard&&this.preferencesProgress);
+    return html`${dirty?html`<div class="preferences-toolbar ${onCard?'family-surface':''}" role="status"><span class="preferences-label">${this.sharedPlan?(this.preferencesSaveError?'Settings not saved':this.preferencesProgress):'Unsaved room settings'}</span><div class="preferences-actions">${!this.sharedPlan?this.renderSavePreferences():this.preferencesSaveError?html`<button class="family-action quiet" @click=${()=>this.savePreferences()}>Retry</button><button class="family-action quiet" @click=${()=>this.reloadPreferences()}>Reload shared settings</button>`:nothing}</div></div>`:nothing}
       ${this.preferencesMessage?notice({message:this.preferencesMessage,tone:this.preferencesSaveError?'error':'neutral'}):nothing}`;
   }
   private renderSavePreferences() {
     return html`<button class="family-action" data-action="save-preferences" title="Save shared defaults and room settings for everyone" aria-busy=${ariaBusy(this.savingPreferences)} ?disabled=${this.blocked||!this.preferencesDirty||!this.caps?.supported} @click=${()=>this.savePreferences()}>${lead(this.savingPreferences,'mdi:content-save-outline')}${this.savingPreferences?'Saving…':'Save room settings'}</button>`;
   }
   private renderPreferences() {
-    return html`<section class="surface preferences-panel" aria-label="Room defaults and shared settings">
-      <button class="defaults-heading" data-action="room-defaults" aria-haspopup="dialog" aria-label="Room defaults" @click=${(event:Event)=>this.openRoomSettings(undefined,event.currentTarget as HTMLElement)}>
-        ${icon(UI_ICONS.settings)}<span class="defaults-title">Room defaults</span><span class="family-chip defaults-mode" data-tone="neutral">${setupSummary(this.setup)}</span>
-      </button>
-      ${this.renderPreferencesStatus()}
-    </section>`;
+    return html`${navigationRow({label:'Room defaults',ariaLabel:'Room defaults',icon:UI_ICONS.settings,className:'room-defaults',
+        secondary:this.preferencesProgress||undefined,trailing:setupSummary(this.setup),
+        onClick:event=>this.openRoomSettings(undefined,event.currentTarget as HTMLElement)})}
+      <span class="family-visually-hidden" role="status">${this.preferencesProgress}</span>
+      ${this.renderPreferencesStatus(true)}`;
+  }
+  /** Only a companion without the shared plan needs its plan saved by hand; which one it is takes a moment to know. */
+  private renderLegacyPlan() {
+    if(this.sharedPlan||!this.caps&&!this.capsError||!this.hass?.services?.robot_cleaner_queue?.save_preset)return nothing;
+    return html`<section class="family-surface plan-bar" aria-label="Saved cleaning plan">${controlRow({
+      label:!this.savedPreset?'Wall switch':this.presetFeedback && !this.selection.length?'Review saved plan':this.planChanged&&!this.queueActive?'Unsaved changes':'Saved plan',
+      icon:'mdi:light-switch',
+      control:html`${this.savedPreset && !this.queueActive && (this.planChanged||this.presetFeedback) ? html`<button class="family-action quiet" data-action="load-preset" title="Restore the saved wall-switch plan" ?disabled=${this.blocked||this.queueActive||this.jobActive} @click=${()=>this.loadPreset()}>Reload</button>`:nothing}<button class="family-action" data-action="save-preset" aria-busy=${ariaBusy(this.savingPreset)} ?disabled=${!this.canSavePreset} @click=${()=>this.savePreset()}>${lead(this.savingPreset,'mdi:content-save-outline')}${this.savingPreset?'Saving…':'Save plan'}</button>`,
+    })}${this.presetFeedback ? html`<p class="hint" role="status">${this.presetFeedback}</p>`:nothing}</section>`;
+  }
+  /** The selection and order of the rooms are the shared plan, so its state stands in their heading. */
+  private renderSharedPlanState() {
+    if(!this.sharedPlan||this.showCommitted||this.jobActive||this.autoSaveError&&!this.savingPreset)return nothing;
+    return html`<span class="plan-label" role="status">${this.savingPreset?'Saving…':this.planDraftTouched&&this.planChanged?'Changes pending':'Shared plan'}</span>`;
+  }
+  private renderSharedPlanRecovery() {
+    if(!this.sharedPlan||this.showCommitted||this.jobActive||!this.autoSaveError)return nothing;
+    return html`<div class="preferences-toolbar plan-recovery family-surface" role="status"><span class="preferences-label">Plan not saved</span><div class="preferences-actions"><button class="family-action quiet" @click=${()=>{this.autoSaveError='';void this.savePreset();}}>Retry</button><button class="family-action quiet" @click=${()=>{this.planDraftTouched=false;this.autoSaveError='';this.loadedPlanSignature='';void this.readCapabilities();}}>Reload shared plan</button></div></div>`;
   }
   private renderRoomSettingsContent() {
     const id=this.roomSettingsId;
@@ -1179,10 +1200,12 @@ export class RobotVacuumCleanerCard extends LitElement {
     const text = waterShort ? `${state} · water ran out` : state;
     const disabled = draft ? !this.canChangeQueueDraft || protectedRoom || !draft.selected.includes(room.id)&&(unavailable || !draft.pending.some(item=>item.id===room.id)&&!this.caps?.supported) : directEdit ? !this.canEditQueue || protectedRoom || unavailable || !this.queueTargets.includes(room.id)&&!this.caps?.supported : committed || this.jobActive || this.blocked || (unavailable && !this.selection.includes(room.id));
     const setup=this.displayedRoomSetup(room.id);
-    return html`<div class="tile-wrap room-item" data-room-item=${room.id}><div class="glow-under" style=${glow.style}>${glow.overlay}</div><section class="surface room ${selected?'selected':''} ${moving||externalActive?'active':''} ${done?'done':''} ${waterShort?'water-short':''} ${unavailable?'unavailable':''}">
-      <div class="room-header">${!committed||(draft||directEdit)&&!protectedRoom?html`<button class="room-drag" data-drag-room=${room.id} aria-label=${`Move ${room.name}`} aria-describedby="room-reorder-help" ?disabled=${!this.canArrangeRoom(room.id)} @keydown=${(event:KeyboardEvent)=>this.reorderKey(event,room.id)}>${icon(UI_ICONS.drag)}</button>`:nothing}
-      <button class="room-select" data-room=${room.id} role="switch" aria-checked=${position>=0?'true':'false'} aria-label=${`${room.name}, ${text.toLowerCase()}${position>=0?`, position ${position+1}`:''}${protectedRoom?', protected from queue edits':''}`} ?disabled=${disabled} @click=${()=>this.toggleRoom(room)}><span class="room-icon"><ha-icon .icon=${room.icon??'mdi:floor-plan'} aria-hidden="true"></ha-icon></span><span class="room-title"><span class="room-name">${room.name}</span>${!['Tap to select','Selected'].includes(text)?html`<span class="room-state">${text}</span>`:nothing}</span>${position>=0?html`<span class="order">${position+1}</span>`:nothing}${protectedRoom||committed&&!directEdit&&!draft?html`<span class="room-protected" title=${waterShort?'The robot ran out of water while mopping this room':done?'All assigned passes confirmed':protectedRoom?'Started rooms keep all their passes':'Part of this sequence'}>${icon(waterShort?'mdi:water-alert-outline':done?'mdi:check':protectedRoom?'mdi:lock-outline':'mdi:clock-outline')}</span>`:html`<span class="room-toggle ${position>=0?'on':''}" aria-hidden="true"><span></span></span>`}</button></div>
-      <div class="room-settings-summary" data-room-editor=${room.id}>${renderSettingPills(setup)}<button class="family-icon-button" data-open-room=${room.id} aria-haspopup="dialog" aria-label=${`Settings for ${room.name}: ${settingsSummary(setup)}`} @click=${(event:Event)=>this.openRoomSettings(room.id,event.currentTarget as HTMLElement)}>${icon(UI_ICONS.settings)}</button></div>
+    const fixed=protectedRoom||committed&&!directEdit&&!draft;
+    // One tile per room. The cog lies over the switch button, beside its toggle: a button cannot hold another.
+    return html`<div class="family-tile-wrap room-item" data-room-item=${room.id}>${tileGlow(glow)}<section class="family-surface room ${selected?'selected':''} ${moving||externalActive?'active':''} ${done?'done':''} ${waterShort?'water-short':''} ${unavailable?'unavailable':''}">
+      ${!committed||(draft||directEdit)&&!protectedRoom?html`<button class="room-drag" data-drag-room=${room.id} aria-label=${`Move ${room.name}`} aria-describedby="room-reorder-help" ?disabled=${!this.canArrangeRoom(room.id)} @keydown=${(event:KeyboardEvent)=>this.reorderKey(event,room.id)}>${icon(UI_ICONS.drag)}</button>`:nothing}
+      <button class="room-select" data-room=${room.id} role="switch" aria-checked=${position>=0?'true':'false'} aria-label=${`${room.name}, ${text.toLowerCase()}${position>=0?`, position ${position+1}`:''}${protectedRoom?', protected from queue edits':''}`} ?disabled=${disabled} @click=${()=>this.toggleRoom(room)}><span class="room-icon family-row-disc" data-tone="neutral"><ha-icon .icon=${room.icon??'mdi:floor-plan'} aria-hidden="true"></ha-icon></span><span class="room-title"><span class="room-name">${room.name}</span>${!['Tap to select','Selected'].includes(text)?html`<span class="room-state">${text}</span>`:nothing}</span>${position>=0?html`<span class="order">${position+1}</span>`:nothing}${fixed?position<0&&!protectedRoom?nothing:html`<span class="room-protected" title=${waterShort?'The robot ran out of water while mopping this room':done?'All assigned passes confirmed':protectedRoom?'Started rooms keep all their passes':'Part of this sequence'}>${icon(waterShort?'mdi:water-alert-outline':done?'mdi:check':protectedRoom?'mdi:lock-outline':'mdi:clock-outline')}</span>`:html`<span class="family-switch" aria-hidden="true"></span>`}<span class="room-settings-line" data-room-editor=${room.id} title=${settingsSummary(setup)}>${renderSettingsLine(setup)}</span></button>
+      <button class="family-icon-button room-cog" data-open-room=${room.id} aria-haspopup="dialog" aria-label=${`Settings for ${room.name}: ${settingsSummary(setup)}`} @click=${(event:Event)=>this.openRoomSettings(room.id,event.currentTarget as HTMLElement)}>${icon(UI_ICONS.settings)}</button>
     </section></div>`;
   }
 
@@ -1215,20 +1238,21 @@ export class RobotVacuumCleanerCard extends LitElement {
     const sequenceLabel=this.restartRecovering?'Restoring sequence':this.phase==='attention'?(this.jobActive&&!this.observingRetainedJob?'Interrupted sequence':this.observingRetainedJob?'Retained sequence':this.continuationSupported?'Paused sequence':'Stopped sequence'):'Sequence progress';
     const area = this.metric(this.config.area_entity,'m²'); const time = this.metric(this.config.time_entity,'min');
     const glow = buildGlow(ACTIVE,'pulse',cleaning);
+    const measuring=this.jobActive && !this.dockServicing && (!this.queueActive || !this.floorCleaningComplete);
+    const readings:TelemetryItem[]=!measuring?[]:[
+      ...area?[{label:'Area',value:area,icon:'mdi:ruler-square'}]:[],...time?[{label:'Time',value:time,icon:'mdi:timer-outline'}]:[],
+      ...!this.queueActive&&progress!==undefined?[{label:'Progress',value:`${Math.round(progress)}%`,icon:'mdi:progress-check'}]:[]];
+    const passLabel=!this.queueActive?'':this.restartRecovering?'Robot so far':this.chargingBreak?'Pass so far':'Current pass';
+    const planning=!this.showCommitted&&!this.jobActive;
     return html`<div class="outer"><ha-card><div class="root">
-      <div class="tile-wrap"><div class="glow-under" style=${glow.style}>${glow.overlay}</div><section class="surface hero" aria-label="Robot status">
-        <div class="identity family-header"><span class="robot-icon family-brand">${icon('mdi:robot-vacuum')}</span><div class="identity-text family-identity"><div class="name family-title">${this.config.name ?? this.vacuum?.attributes.friendly_name ?? 'Robot'}</div></div>${battery!==undefined ? html`<span class="battery" aria-label=${`Battery ${battery} percent`}>${icon(this.vacuum?.state==='docked'?'mdi:battery-charging':'mdi:battery')} ${battery}%</span>`:nothing}</div>
+      <header class="family-header"><span class="family-brand ${cleaning?'on':''}">${icon('mdi:robot-vacuum')}</span><div class="family-identity"><div class="family-title">${this.config.name ?? this.vacuum?.attributes.friendly_name ?? 'Robot'}</div></div>${battery!==undefined ? html`<span class="battery" aria-label=${`Battery ${battery} percent`}>${icon(this.vacuum?.state==='docked'?'mdi:battery-charging':'mdi:battery')} ${battery}%</span>`:nothing}</header>
+      <div class="family-tile-wrap">${tileGlow(glow)}<section class="family-surface hero" aria-label="Robot status">
         <h2>${this.headline()}</h2><p class="subline">${this.subline()}</p>
         ${sequence ? html`<div class="progress-summary" title=${sequence.valueText}><span>${sequenceLabel}</span><strong>${sequence.label}</strong></div>${levelMeter({value:sequence.roomPercent,label:this.phase==='attention'?`${sequenceLabel} progress`:'Rooms completed',valueText:sequence.valueText,role:'progressbar',className:'robot-progress'})}${sequence.dockLabel?html`<span class="metric-caption" role="status">${sequence.dockLabel}</span>`:nothing}`:nothing}
-        ${this.jobActive && !this.dockServicing && (!this.queueActive || !this.floorCleaningComplete) && (area || time || (!this.queueActive&&progress!==undefined)) ? html`<div class="pills" aria-label=${this.queueActive&&!this.restartRecovering?'Current cleaning pass':'Current clean'}>${this.queueActive?html`<span class="metric-caption">${this.restartRecovering?'Robot so far':this.chargingBreak?'Pass so far':'Current pass'}</span>`:nothing}${area?stateChip({label:area,icon:'mdi:ruler-square',ariaLabel:`Area ${area}`}):nothing}${time?stateChip({label:time,icon:'mdi:timer-outline',ariaLabel:`Time ${time}`}):nothing}${!this.queueActive&&progress!==undefined?stateChip({label:`${Math.round(progress)}%`,ariaLabel:`Progress ${Math.round(progress)}%`}):nothing}</div>`:nothing}
+        ${readings.length ? html`<div class="pass-readings">${passLabel?html`<span class="metric-caption">${passLabel}</span>`:nothing}${telemetry({label:this.queueActive&&!this.restartRecovering?'Current cleaning pass':'Current clean',items:readings})}</div>`:nothing}
         ${!this.queueActive&&!sequence&&this.jobActive&&progress!==undefined ? levelMeter({value:progress,label:'Current cleaning progress',role:'progressbar',className:'robot-progress'}):nothing}
         ${this.renderRecovery()}
         ${this.renderActions()}
-        ${this.renderUtilities()}
-      ${renderSequenceActivity({runs,selectedRunId:this.historyRunId,hass:this.hass,
-        liveState:this.chargingBreak?{runId:this.queue?.attributes.run_id??'legacy-run',stageIndex:this.index,label:'Charging to continue',stageLabel:'Charging'}:undefined,
-        roomName:(id,name)=>name??this.roomName({id,name:this.rooms.find(room=>room.id===id)?.name}),roomIcon:id=>this.roomIcon({id,area_id:this.robotRooms.find(room=>room.id===id)?.area_id}),select:id=>{this.historyRunId=id;}})}
-      ${this.historyError?notice({tone:'error',role:'status',message:`Activity could not be refreshed. ${this.historyError}`,body:html`<button class="family-action quiet" data-action="refresh-history" aria-busy=${ariaBusy(this.historyLoading)} ?disabled=${this.historyLoading} @click=${()=>this.readHistory(true)}>${lead(this.historyLoading,'mdi:refresh')}${this.historyLoading?'Retrying…':'Retry'}</button>`}):nothing}
       </section></div>
       ${this.robotWaterShort ? notice({tone:'warning',icon:'mdi:water-alert-outline',className:'water-warning robot-water',message:'The robot’s water tank is empty, so it is mopping without water.'}):nothing}
       ${this.waterEmpty&&!this.continuationSupported ? notice({tone:'warning',icon:'mdi:water-alert-outline',className:'water-warning',message:this.waterAcknowledged?'The dock still reports a water warning. You confirmed the tank was refilled for this pass.':this.waterAllowed?`Refill and reseat the dock’s clean-water tank for mopping. ${this.queueActive?'Vacuuming can continue.':'Vacuuming can start.'} Any later mopping stage waits for a healthy dock.`:'Refill and reseat the dock’s clean-water tank for mopping.'}):nothing}
@@ -1239,12 +1263,17 @@ export class RobotVacuumCleanerCard extends LitElement {
       ${this.commandError && this.commandError!==this.queue?.attributes.error ? notice({tone:'error',message:this.commandError,action:{label:'Dismiss',emphasis:'quiet',onClick:()=>{this.commandError='';}}}):nothing}
       ${this.request ? html`<div aria-hidden="true">${notice({message:this.feedback,icon:false})}</div>`:nothing}
       ${!this.queueReady ? notice({tone:'warning',message:'The shared cleaning controller is unavailable. Controls will return when it reconnects.'}):nothing}
-      ${!this.showCommitted&&!this.jobActive?html`<section class="surface plan-section" aria-label="Cleaning plan settings">
-      ${!this.sharedPlan&&this.hass.services?.robot_cleaner_queue?.save_preset ? html`<section class="plan-bar" aria-label="Saved cleaning plan"><div class="plan-toolbar"><span class="plan-label">${!this.savedPreset?'Wall switch':this.presetFeedback && !this.selection.length?'Review saved plan':this.planChanged&&!this.queueActive?'Unsaved changes':'Saved plan'}</span>${this.savedPreset && !this.queueActive && (this.planChanged||this.presetFeedback) ? html`<button class="family-action quiet" data-action="load-preset" title="Restore the saved wall-switch plan" ?disabled=${this.blocked||this.queueActive||this.jobActive} @click=${()=>this.loadPreset()}>Reload</button>`:nothing}<button class="family-action" data-action="save-preset" aria-busy=${ariaBusy(this.savingPreset)} ?disabled=${!this.canSavePreset} @click=${()=>this.savePreset()}>${lead(this.savingPreset,'mdi:content-save-outline')}${this.savingPreset?'Saving…':'Save plan'}</button></div>${this.presetFeedback ? html`<p class="hint" role="status">${this.presetFeedback}</p>`:nothing}</section>`:nothing}
-      ${this.sharedPlan?html`<div class="plan-toolbar" role="status"><span class="plan-label">${this.savingPreset?'Saving…':this.autoSaveError?'Plan not saved':this.planDraftTouched&&this.planChanged?'Changes pending':'Shared plan'}</span>${this.autoSaveError?html`<button class="family-action quiet" @click=${()=>{this.autoSaveError='';void this.savePreset();}}>Retry</button><button class="family-action quiet" @click=${()=>{this.planDraftTouched=false;this.autoSaveError='';this.loadedPlanSignature='';void this.readCapabilities();}}>Reload shared plan</button>`:nothing}</div>`:nothing}
-      ${this.renderPreferences()}
+      ${this.renderUtilities()}
+      ${renderSequenceActivity({runs,selectedRunId:this.historyRunId,hass:this.hass,
+        liveState:this.chargingBreak?{runId:this.queue?.attributes.run_id??'legacy-run',stageIndex:this.index,label:'Charging to continue',stageLabel:'Charging'}:undefined,
+        roomName:(id,name)=>name??this.roomName({id,name:this.rooms.find(room=>room.id===id)?.name}),roomIcon:id=>this.roomIcon({id,area_id:this.robotRooms.find(room=>room.id===id)?.area_id}),select:id=>{this.historyRunId=id;}})}
+      ${this.historyError?notice({tone:'error',role:'status',message:`Activity could not be refreshed. ${this.historyError}`,body:html`<button class="family-action quiet" data-action="refresh-history" aria-busy=${ariaBusy(this.historyLoading)} ?disabled=${this.historyLoading} @click=${()=>this.readHistory(true)}>${lead(this.historyLoading,'mdi:refresh')}${this.historyLoading?'Retrying…':'Retry'}</button>`}):nothing}
+      ${planning?html`<section class="plan-section" aria-label="Cleaning plan settings">
+        ${this.renderLegacyPlan()}
+        ${this.renderPreferences()}
       </section>`:nothing}
-      <section class="room-section" aria-label="Rooms"><div class="section-heading"><h3>${this.queueDraft?'Edit remaining':this.retainedSequence&&!this.queueActive?'Interrupted sequence':this.showCommitted?'Cleaning sequence':runs.length?'Next plan':'Rooms'}</h3>${this.queueDraft?html`<button class="family-action quiet" data-action="cancel-queue-edit" ?disabled=${this.savingQueue} @click=${()=>this.cancelQueueEdit()}>Cancel</button>`:this.queueEditSupported?html`<button class="family-action quiet" data-action="edit-queue" title=${this.queueEditSnapshot?.reason||'Change rooms that have not started'} ?disabled=${!this.canEditQueue} @click=${()=>this.beginQueueEdit()}>Edit remaining</button>`:!this.showCommitted?html`<button class="family-action quiet" data-action="select-all" ?disabled=${this.blocked||!this.rooms.length} @click=${()=>{this.planEdited=true;this.setSelection(this.selection.length===this.rooms.length?[]:this.orderedRooms.map(room=>room.id));}}>${this.selection.length===this.rooms.length&&this.rooms.length?'Clear selection':'Select all'}</button>`:nothing}</div>
+      <section class="room-section" aria-label="Rooms"><div class="section-heading"><h3>${this.queueDraft?'Edit remaining':this.retainedSequence&&!this.queueActive?'Interrupted sequence':this.showCommitted?'Cleaning sequence':runs.length?'Next plan':'Rooms'}</h3>${this.renderSharedPlanState()}${this.queueDraft?html`<button class="family-action quiet" data-action="cancel-queue-edit" ?disabled=${this.savingQueue} @click=${()=>this.cancelQueueEdit()}>Cancel</button>`:this.queueEditSupported?html`<button class="family-action quiet" data-action="edit-queue" title=${this.queueEditSnapshot?.reason||'Change rooms that have not started'} ?disabled=${!this.canEditQueue} @click=${()=>this.beginQueueEdit()}>Edit remaining</button>`:!this.showCommitted?html`<button class="family-action quiet" data-action="select-all" ?disabled=${this.blocked||!this.rooms.length} @click=${()=>{this.planEdited=true;this.setSelection(this.selection.length===this.rooms.length?[]:this.orderedRooms.map(room=>room.id));}}>${this.selection.length===this.rooms.length&&this.rooms.length?'Clear selection':'Select all'}</button>`:nothing}</div>
+        ${this.renderSharedPlanRecovery()}
         ${this.renderQueueEditStatus()}
         <span class="family-visually-hidden" id="room-reorder-help">${this.queueDraft?'Drag to reorder remaining rooms, or use the arrow keys, Home and End. Started rooms stay fixed. Toggle remaining rooms, then apply changes.':this.queueEditSupported?'Drag or toggle rooms that have not started, then apply changes. Started rooms stay fixed.':this.showCommitted?'Room progress belongs to this sequence. Finish or clear it before planning another clean.':'Drag to reorder rooms, or use the arrow keys, Home and End. Toggle rooms to include them, then start the sequence.'}</span><ha-sortable .disabled=${!this.sortableReady||!this.canArrangeRooms} .handleSelector=${".room-drag:not(:disabled)"} .draggableSelector=${"[data-room-item]"} @drag-start=${()=>this.sortStart()} @item-moved=${(event:CustomEvent<{oldIndex:number;newIndex:number}>)=>this.sortMoved(event)} @drag-end=${()=>void this.sortEnd()}><div class="rooms">${repeat(this.orderedRooms,room=>room.id,room=>this.renderRoom(room))}</div></ha-sortable>
         ${this.queueDraft?html`<div class="queue-edit-footer"><span>Saved plan stays unchanged</span><button class="family-action primary" data-action="apply-queue-edit" aria-busy=${ariaBusy(this.savingQueue)} ?disabled=${!this.canChangeQueueDraft||!this.validQueueDraft||!queueDraftChanged(this.queueDraft)} @click=${()=>this.applyQueueEdit()}>${lead(this.savingQueue,'mdi:check')}${this.savingQueue?'Updating…':'Apply changes'}</button></div>`:nothing}
