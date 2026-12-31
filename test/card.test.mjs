@@ -561,7 +561,7 @@ test('robot and room names render as text, not executable markup', async () => {
   const malicious = '<img src=x onerror="alert(1)">';
   const { card } = await fixture({ overrides: { name: malicious },
     capabilities: { ...roomCapabilities(), robot_rooms: [{ id: '0_1', segment: 1, name: malicious, floor: 'Ground floor', area_id: null }] } });
-  assert.equal(root(card).querySelector('.name').textContent, malicious);
+  assert.equal(root(card).querySelector('.family-title').textContent, malicious);
   assert.equal(root(card).querySelector('.room-name').textContent, malicious);
   assert.equal(root(card).querySelector('img'), null);
   await tap(card, '0_1'); assert.match(room(card, '0_1').getAttribute('aria-label'), /<img/);

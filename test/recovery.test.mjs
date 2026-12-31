@@ -37,7 +37,7 @@ test('a charging break consistently retains the active pass, sequence progress a
   assert.equal(headline(card),'Charging to continue');
   assert.match(root(card).querySelector('.subline').textContent,/Kitchen · Vacuum pass 2\/2 paused for charging/);
   assert.match(root(card).querySelector('.progress-summary').textContent,/0 \/ 1 rooms/);
-  assert.match(root(card).querySelector('.pills').textContent,/Pass so far.*6.5 m².*9.7 min/);
+  assert.match(root(card).querySelector('.pass-readings').textContent,/Pass so far[\s\S]*6.5 m²[\s\S]*9.7 min/);
   assert.match(root(card).querySelector('[data-room="0_1"]').textContent,/Charging/);
   assert.match(activity(card).querySelector('summary').textContent,/Charging to continue/);
   assert.match(activity(card).querySelector('[data-history-stage="1"]').textContent,/Vacuum 2\/2 · Charging/);
@@ -236,6 +236,7 @@ for(const state of ['paused','docked']) test(`restart resume of a ${state} nativ
   assert.equal(headline(card),state==='docked'?'Charging':'Cleaning paused');
   assert.equal(action(card,'resume-after-restart').disabled,false);
   assert.equal(action(card,'resume'),null);assert.equal(action(card,'resume-now'),null);
+  assert.deepEqual([...root(card).querySelectorAll('.hero .family-action.primary')],[action(card,'resume-after-restart')],'One primary action at a time');
   action(card,'resume-after-restart').click();await settle(card);
   assert.equal(root(card).querySelector('.recovery-dialog').open,true);
   assert.match(root(card).querySelector('.recovery-dialog').textContent,/unfinished job.*remaining rooms will continue only after its cleaning record matches this pass/s);

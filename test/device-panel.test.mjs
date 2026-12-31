@@ -130,3 +130,20 @@ test('the last clean time follows the HA profile clock and server time zone, not
   assert.ok(row); assert.match(row.textContent,/13 Oct 2026, 9:05\s?am/i);
   assert.equal(calls.length,0);
 });
+
+test('every setting is a row with its disc first, and an on/off setting is a switch',async()=>{
+  const {card,calls}=await fixture(false);
+  caps.device_entities.child_lock='switch.robot_child_lock';
+  try {
+    card.hass={...card.hass,states:{...card.hass.states,'switch.robot_child_lock':entity('off')}};
+    await card.readCapabilities(); await settle(card);
+    const rows=[...card.shadowRoot.querySelectorAll('dialog[open] .device-row')];
+    assert.equal(rows.length,4);
+    for(const row of rows) assert.ok(row.querySelector('.family-row-disc ha-icon').icon,'Every row has an icon');
+    const toggle=rows.find(row=>/Child lock/.test(row.textContent));
+    assert.ok(toggle.matches('button[role="switch"]')); assert.equal(toggle.getAttribute('aria-checked'),'false');
+    assert.doesNotMatch(toggle.textContent,/\b(On|Off)\b/);
+    toggle.click(); await settle(card);
+    assert.deepEqual(calls.map(call=>[call.data.control,call.data.value]),[['child_lock','on']]);
+  } finally { delete caps.device_entities.child_lock; }
+});

@@ -29,7 +29,8 @@ function capabilities() {
 async function settle(card) { for (let i = 0; i < 12; i++) { await card.updateComplete; await Promise.resolve(); } }
 const root = card => card.shadowRoot;
 const action = (card, name) => root(card).querySelector(`[data-action="${name}"]`);
-const chips = (card, id) => [...root(card).querySelectorAll(`[data-room-editor="${id}"] .setting-chip`)];
+/** The values in the settings line of a room's tile. */
+const values = (card, id) => [...root(card).querySelectorAll(`[data-room-editor="${id}"] > span`)];
 async function fixture(options = {}) {
   let caps = structuredClone(options.capabilities ?? capabilities());
   const calls = [], card = document.createElement('robot-vacuum-cleaner-card');
@@ -131,18 +132,70 @@ for (const reason of ['queue', 'robot', 'request']) test(`Apply defaults cannot 
   assert.deepEqual(calls, []);
 });
 
-test('room pills show frozen mode-relevant values and preserve the Max+ distinction', async () => {
+test('a room says its mode-relevant settings in one line of text and preserves the Max+ distinction', async () => {
   const {card} = await fixture();
-  const vacuum = chips(card, '0_5'), mop = chips(card, '0_12');
-  assert.ok(vacuum.length >= 3); assert.ok(mop.length >= 4);
-  for (const chip of [...vacuum, ...mop]) assert.ok(chip.querySelector('ha-icon'), 'Every setting chip has a bounded HA icon');
-  assert.match(vacuum.map(chip => chip.textContent).join(' '), /Vacuum.*Max\+.*×2/);
-  assert.doesNotMatch(vacuum.map(chip => chip.textContent).join(' '), /Water|Route|Medium|Standard/);
-  assert.match(mop.map(chip => chip.textContent).join(' '), /Mop.*High.*Deep.*×1/);
-  assert.doesNotMatch(mop.map(chip => chip.textContent).join(' '), /Suction|Balanced|Max/);
+  const line = id => values(card, id).map(value => value.textContent).join(' ');
+  assert.ok(values(card, '0_5').length >= 3); assert.ok(values(card, '0_12').length >= 4);
+  assert.match(line('0_5'), /Vacuum.*Max\+.*×2/);
+  assert.doesNotMatch(line('0_5'), /Water|Route|Medium|Standard/);
+  assert.match(line('0_12'), /Mop.*High.*Deep.*×1/);
+  assert.doesNotMatch(line('0_12'), /Suction|Balanced|Max/);
   await edit(card, '0_5', 'suction', 'max');
-  assert.match(chips(card, '0_5').map(chip => chip.textContent).join(' '), /Max/);
-  assert.doesNotMatch(chips(card, '0_5').map(chip => chip.textContent).join(' '), /Max\+/);
+  assert.match(line('0_5'), /Max/);
+  assert.doesNotMatch(line('0_5'), /Max\+/);
+  // The line has no icons; the rows that change these values do, each in its disc before the name.
+  assert.equal(root(card).querySelector('[data-room-editor] ha-icon'), null);
+  const rows = [...root(card).querySelectorAll('dialog[open] .setting-rows .family-control-row')];
+  assert.ok(rows.length >= 3);
+  for (const row of rows) assert.ok(row.firstElementChild.matches('.family-row-disc') && row.firstElementChild.querySelector('ha-icon'));
+});
+
+test('the header stands on the card, the tools share one grid of tiles, and rows start with their disc', async () => {
+  const device_entities = {dust_emptying:'switch.rover_empty',map_0:'image.rover_map',dnd:'switch.rover_dnd',main_brush_time_left:'sensor.rover_brush',total_cleaning_count:'sensor.rover_cleans'};
+  const {card} = await fixture({capabilities: {...capabilities(), device_entities}});
+  card.hass = {...card.hass, services: {robot_cleaner_queue: {...card.hass.services.robot_cleaner_queue, device_control: {}}}, states: {...card.hass.states, 'switch.rover_empty': entity('off'), 'image.rover_map': entity('2026-01-01T00:00:00Z', {entity_picture: '/map'}),
+    'switch.rover_dnd': entity('off'), 'sensor.rover_brush': entity('180'), 'sensor.rover_cleans': entity('214'),
+    'vacuum.rover': entity('docked', {supported_features: 8192 | 4 | 8 | 16 | 512})}};
+  await settle(card);
+  const sections = [...root(card).querySelector('.root').children];
+  assert.ok(sections[0].matches('header.family-header'), 'The header is the first thing on the card');
+  assert.equal(root(card).querySelector('.hero .family-header, .hero .family-brand, .hero .battery'), null);
+  assert.ok(sections[1].querySelector(':scope > .hero h2'), 'The hero follows, with the state as its heading');
+  assert.equal(root(card).querySelector('.hero [data-panel], .hero [data-action="locate"]'), null, 'The tools left the hero');
+
+  const grids = root(card).querySelectorAll('.family-tile-grid');
+  assert.equal(grids.length, 1);
+  const tools = [...grids[0].children];
+  assert.ok(tools.every(tool => tool.matches('button.family-device-face')));
+  assert.deepEqual(tools.map(tool => tool.dataset.panel ?? tool.dataset.action), ['locate','dock','map','settings','care','status']);
+  for (const tool of tools) {
+    const [disc, text] = tool.querySelector('.family-device-layout').children;
+    assert.ok(disc.matches('.family-device-disc') && text.matches('.family-device-text'), 'A tool is a disc with its name beside it');
+    assert.ok(text.textContent.trim());
+  }
+
+  const defaults = root(card).querySelector('.room-defaults');
+  assert.ok(defaults.firstElementChild.matches('.family-row-disc'));
+  assert.match(defaults.querySelector('.family-row-trailing').textContent, /\w/, 'The row ends with the current default');
+});
+
+test('a room is one compact tile whose controls stay separate buttons', async () => {
+  const {card} = await fixture();
+  for (const tile of root(card).querySelectorAll('[data-room-item]')) {
+    const id = tile.dataset.roomItem, face = tile.querySelector(':scope > .room');
+    assert.deepEqual([...face.children].map(child => child.className.split(' ').find(name => name.startsWith('room-'))), ['room-drag','room-select','room-cog']);
+    const select = face.querySelector('.room-select');
+    assert.equal(select.getAttribute('role'), 'switch');
+    assert.equal(select.querySelector('button'), null, 'No button inside the switch');
+    assert.ok(select.firstElementChild.matches('.room-icon.family-row-disc'));
+    assert.ok(select.querySelector('.room-name').textContent.trim());
+    assert.equal(select.querySelectorAll('.room-settings-line').length, 1);
+    assert.equal(face.querySelector('.room-cog').dataset.openRoom, id);
+  }
+  const css = card.constructor.elementStyles.map(sheet => sheet.cssText).join('\n');
+  // Rooms, tools and rows share the edges of the card's grid.
+  for (const name of ['rooms','room-section','plan-section'])
+    assert.doesNotMatch(css, new RegExp(`\\.${name}\\s*\\{[^}]*(padding|margin)(-inline)?\\s*:\\s*[1-9]`), `.${name} has no inset of its own`);
 });
 
 test('main view has one Start action and moves default editing out of the status hero', async () => {
@@ -189,7 +242,7 @@ test('an app-started clean after a completed sequence keeps its own metrics and 
     'sensor.robot_cleaner_queue':entity('completed',{vacuum:'vacuum.rover',mode:'manual',control_version:6,stages:[{target:'0_5',mode:'vacuum'}],completed:1,floor_cleaning_complete:true})}};
   await settle(card);
   assert.equal(root(card).querySelector('.progress-summary'),null);
-  assert.match(root(card).querySelector('.hero .pills').textContent,/12.5 m².*9 min.*35%/);
+  assert.match(root(card).querySelector('.hero .pass-readings').textContent,/12.5 m²[\s\S]*9 min[\s\S]*35%/);
   const progress=root(card).querySelector('[role="progressbar"]');
   assert.equal(progress.getAttribute('aria-label'),'Current cleaning progress');
   assert.equal(progress.getAttribute('aria-valuenow'),'35');
@@ -212,7 +265,7 @@ test('room and defaults cogs launch one shared modal while selected pills stay i
   assert.equal(root(card).querySelector('[data-room-setting]'),null);
   assert.equal(root(card).querySelector('details.default-settings'),null);
   const opener=root(card).querySelector('[data-open-room="0_5"]');
-  const defaultsButton=action(card,'room-defaults');
+  const defaultsButton=root(card).querySelector('.room-defaults');
   for(const button of [opener,defaultsButton]){
     assert.equal(button.getAttribute('aria-haspopup'),'dialog');
     assert.equal(button.hasAttribute('aria-expanded'),false);

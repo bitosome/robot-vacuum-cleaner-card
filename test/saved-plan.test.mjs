@@ -112,8 +112,8 @@ test('a fresh dashboard preloads the saved native-room sequence and exact settin
   // first inserted (also reproducible with a standalone native select). Verify
   // the visible settings summary and the exact executable payload here; later
   // edit/refresh tests exercise the select values after normal updates.
-  assert.match(root(card).querySelector('[data-room-editor="0_5"]').textContent, /Vacuum\s+Suction Max\+\s+Route Standard\s+Passes ×2/);
-  assert.match(root(card).querySelector('[data-room-editor="0_12"]').textContent, /Mop\s+Water flow High\s+Route Deep\s+Passes ×1/);
+  assert.match(root(card).querySelector('[data-room-editor="0_5"]').title, /Vacuum.*Suction Max\+.*Route Standard.*×2/);
+  assert.match(root(card).querySelector('[data-room-editor="0_12"]').title, /Mop.*Water flow High.*Route Deep.*×1/);
   assert.equal(action(card, 'save-preset').disabled, true);
   await openSettings(card);
   assert.equal(action(card, 'save-preferences').disabled, true);

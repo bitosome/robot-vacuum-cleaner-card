@@ -11,7 +11,7 @@ export async function openSettings(card,id='defaults') {
   const current=card.flow.current;
   if(id==='defaults'?current==='room-defaults':current==='room-settings'&&card.roomSettingsId===id)return;
   await closeSettings(card);
-  const button=card.shadowRoot.querySelector(id==='defaults'?'[data-action="room-defaults"]':`[data-open-room="${id}"]`);
+  const button=card.shadowRoot.querySelector(id==='defaults'?'.room-defaults':`[data-open-room="${id}"]`);
   assert.ok(button,`Expected settings opener for ${id}`);
   button.click();await settleSettings(card);
   assert.ok(card.shadowRoot.querySelector('dialog[open]'),'Expected shared settings dialog');

@@ -146,7 +146,7 @@ test('closing room settings preserves edits without sending a robot command', as
   const editor=root(card).querySelector('[data-room-editor="0_12"]'); await openSettings(card,'0_12');
   await click(card,(await roomMode(card,'0_12','mop'))); await closeSettings(card);
   assert.equal(calls.length,0);
-  assert.match(editor.textContent,/Mop[\s\S]*Water flow Medium/);
+  assert.match(editor.textContent,/Mop[\s\S]*Medium/); assert.match(editor.title,/Mop.*Water flow Medium/);
   await click(card,room(card,'0_12')); await click(card,action(card,'start'));
   assert.equal(calls[0].data.rooms[0].mode,'mop');
 });
@@ -818,7 +818,7 @@ test('capability refresh preserves incompatible edits and blocks save/start unti
   setCapabilities({...roomCapabilities(),suction:['quiet','balanced']});
   await openSettings(card);
   await click(card,action(card,'refresh-rooms'));
-  assert.match(root(card).querySelector('[data-room-editor="0_12"]').textContent,/Suction Max/);
+  assert.match(root(card).querySelector('[data-room-editor="0_12"]').title,/Suction Max/);
   assert.equal(action(card,'start').disabled,true);assert.equal(action(card,'save-preset').disabled,true);
   assert.deepEqual(calls,[]);
   await click(card,(await roomSetting(card,'0_12','suction','quiet')));
