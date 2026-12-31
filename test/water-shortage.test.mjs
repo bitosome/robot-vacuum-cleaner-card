@@ -45,15 +45,14 @@ test('a confirmed mopping pass that ran out of water says so on its room tile an
   assert.deepEqual(plan.map(({id})=>room(card,id).querySelector('.room-state').textContent.trim()),['Cleaned','Cleaned · water ran out','Not completed']);
   assert.equal(tile(card,'0_2').classList.contains('water-short'),true);
   assert.equal(tile(card,'0_2').classList.contains('done'),true,'The pass is still confirmed');
-  assert.equal(room(card,'0_2').querySelector('.room-protected ha-icon').icon,'mdi:water-alert-outline');
+  assert.match(room(card,'0_2').title,/ran out of water/);
   assert.match(room(card,'0_2').getAttribute('aria-label'),/cleaned · water ran out/);
   assert.equal(tile(card,'0_1').classList.contains('water-short'),false);
-  assert.equal(room(card,'0_1').querySelector('.room-protected ha-icon').icon,'mdi:check');
+  assert.equal(room(card,'0_1').title,'All assigned passes confirmed');
   assert.match(stage(card,1).textContent,/Vacuum & mop · Done/);
   assert.match(stage(card,1).querySelector('.activity-water').textContent,/Water ran out/);
   assert.match(stage(card,1).querySelector('.activity-water time').title,/Robot water tank empty: 13 Oct 2026, 0?9:13/);
   assert.equal(stage(card,1).dataset.tone,'warning');
-  assert.equal(stage(card,1).querySelector('.activity-status-icon').icon,'mdi:water-alert-outline');
   assert.match(stage(card,1).title,/Mopping after that ran without water/);
   assert.equal(stage(card,0).dataset.tone,'success');
   assert.equal(stage(card,0).querySelector('.activity-water'),null);

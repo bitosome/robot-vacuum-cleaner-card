@@ -147,7 +147,7 @@ test('a room says its mode-relevant settings in one line of text and preserves t
   assert.equal(root(card).querySelector('[data-room-editor] ha-icon'), null);
   const rows = [...root(card).querySelectorAll('dialog[open] .setting-rows .family-control-row')];
   assert.ok(rows.length >= 3);
-  for (const row of rows) assert.ok(row.firstElementChild.matches('.family-row-disc') && row.firstElementChild.querySelector('ha-icon'));
+  for (const row of rows) assert.ok(row.firstElementChild.querySelector(':scope > .family-row-disc:first-child ha-icon').icon);
 });
 
 test('the header stands on the card, the tools share one grid of tiles, and rows start with their disc', async () => {
@@ -161,13 +161,13 @@ test('the header stands on the card, the tools share one grid of tiles, and rows
   assert.ok(sections[0].matches('header.family-header'), 'The header is the first thing on the card');
   assert.equal(root(card).querySelector('.hero .family-header, .hero .family-brand, .hero .battery'), null);
   assert.ok(sections[1].querySelector(':scope > .hero h2'), 'The hero follows, with the state as its heading');
-  assert.equal(root(card).querySelector('.hero [data-panel], .hero [data-action="locate"]'), null, 'The tools left the hero');
+  assert.equal(root(card).querySelector('.hero [data-nav], .hero [data-action="locate"]'), null, 'The tools left the hero');
 
   const grids = root(card).querySelectorAll('.family-tile-grid');
   assert.equal(grids.length, 1);
-  const tools = [...grids[0].children];
-  assert.ok(tools.every(tool => tool.matches('button.family-device-face')));
-  assert.deepEqual(tools.map(tool => tool.dataset.panel ?? tool.dataset.action), ['locate','dock','map','settings','care','status']);
+  const tools = [...grids[0].querySelectorAll('button')];
+  assert.equal(tools.length, grids[0].children.length);
+  assert.deepEqual(tools.map(tool => tool.dataset.nav ?? tool.dataset.action), ['locate','dock','map','settings','care','status']);
   for (const tool of tools) {
     const [disc, text] = tool.querySelector('.family-device-layout').children;
     assert.ok(disc.matches('.family-device-disc') && text.matches('.family-device-text'), 'A tool is a disc with its name beside it');
@@ -187,7 +187,7 @@ test('a room is one compact tile whose controls stay separate buttons', async ()
     const select = face.querySelector('.room-select');
     assert.equal(select.getAttribute('role'), 'switch');
     assert.equal(select.querySelector('button'), null, 'No button inside the switch');
-    assert.ok(select.firstElementChild.matches('.room-icon.family-row-disc'));
+    assert.ok(select.firstElementChild.matches('.family-row-disc'));
     assert.ok(select.querySelector('.room-name').textContent.trim());
     assert.equal(select.querySelectorAll('.room-settings-line').length, 1);
     assert.equal(face.querySelector('.room-cog').dataset.openRoom, id);
@@ -326,4 +326,72 @@ test('card styles use the shared status aliases, notices and quiet actions inste
   assert.match(css,/--robot-accent:\s*var\(--primary-color\)/,'focus, selection and toggles share the family primary colour');
   assert.doesNotMatch(css,/--status-(success|active|alert|warn)-color|--(success|warning|error)-color|#efb76a|#76c58a|#bba3f2/,'status colours resolve through --family-* aliases');
   assert.doesNotMatch(css,/\.(text-button|note|error|sr-only|pill|setting-pill|setting-chip)\s*[{,]/,'no private notice, chip or text-button styles');
+});
+
+/** A clean of two rooms: the first is done, the second under way. */
+async function cleaning(options) {
+  const {card, calls} = await fixture(options);
+  card.hass = {...card.hass, states: {...card.hass.states, 'vacuum.rover': entity('cleaning', {supported_features: 8192 | 4 | 8 | 16}),
+    'sensor.rover_status': entity('cleaning'), 'binary_sensor.rover_cleaning': entity('on'),
+    'sensor.robot_cleaner_queue': entity('running', {vacuum: 'vacuum.rover', mode: 'manual', control_version: 6, completed: 1, current_index: 1,
+      stages: [{target: '0_5', mode: 'vacuum'}, {target: '0_12', mode: 'mop'}], targets: ['0_5', '0_12']})}};
+  await settle(card);
+  return {card, calls};
+}
+
+test('the hero is lit while the robot cleans and at rest otherwise', async () => {
+  assert.equal(root((await fixture()).card).querySelector('.hero').classList.contains('on'), false);
+  const {card} = await cleaning();
+  assert.equal(root(card).querySelector('.hero').classList.contains('on'), true);
+  // Muted text has to follow the brighter face, so no copy of its colour may be taken outside of it.
+  assert.doesNotMatch(card.constructor.elementStyles.map(sheet => sheet.cssText).join('\n'), /--robot-muted/);
+});
+
+test('during a clean a room says its state in words, with one icon and one number', async () => {
+  const {card} = await cleaning();
+  const rows = [...root(card).querySelectorAll('.room-select')];
+  assert.deepEqual(rows.slice(0, 2).map(row => row.querySelector('.room-state').textContent.trim()), ['Cleaned', 'Cleaning']);
+  for (const row of rows) assert.equal(row.querySelectorAll('ha-icon').length, 1, 'Only the icon of the room');
+  assert.match(rows[0].getAttribute('aria-label'), /^Hall, cleaned, position 1/);
+  assert.match(rows[1].getAttribute('aria-label'), /^Kitchen, cleaning, position 2/);
+  assert.equal(rows[0].title, 'All assigned passes confirmed');
+  assert.ok(root(card).querySelector('[data-room-item="0_12"] > .room').matches('.on.active'));
+});
+
+test('every setting of a room has an icon of its own', async () => {
+  const {card} = await fixture();
+  for (const mode of ['mop', 'vacuum_mop']) {
+    await edit(card, '0_12', 'mode', mode);
+    const icons = [...root(card).querySelectorAll('dialog[open] .setting-rows .family-row-disc ha-icon')].map(icon => icon.icon);
+    assert.ok(icons.length >= 4); assert.equal(new Set(icons).size, icons.length, icons.join(', '));
+  }
+});
+
+test('room defaults: settings, their actions and the note, one secondary action before two quiet ones', async () => {
+  const {card} = await fixture();
+  await openSettings(card);
+  const dialog = root(card).querySelector('dialog[open]'), group = dialog.querySelector('.dialog-page > .family-surface.family-group');
+  assert.ok(group.querySelector('.family-control-row .family-input'));
+  assert.deepEqual([...group.querySelectorAll('.actions > .family-action')].map(button => [button.dataset.action, button.classList.contains('quiet')]),
+    [['apply-defaults', false], ['reload-preferences', true], ['refresh-rooms', true]]);
+  // An older companion saves by hand: only then the footer has something to press.
+  assert.ok(group.nextElementSibling.matches('.family-hint'));
+  assert.match(group.nextElementSibling.textContent, /Save room settings to share them/);
+  assert.deepEqual([...dialog.querySelector('footer').querySelectorAll('button')].map(button => button.dataset.action), ['save-preferences']);
+  card.caps = {...card.caps, shared_plan_version: 1};
+  await settle(card);
+  assert.match(root(card).querySelector('dialog[open] .family-group + .family-hint').textContent, /Changes save automatically for everyone/);
+  assert.equal(root(card).querySelector('dialog[open] footer'), null);
+});
+
+test('native disclosures have the row and the content of the shared one', async () => {
+  const {card} = await cleaning({capabilities: {...capabilities(), areas: [{id: 'hall', name: 'Hall', segments: ['0_5']}]}});
+  const details = [...root(card).querySelectorAll('details')];
+  assert.ok(details.length);
+  for (const node of details) {
+    assert.ok(node.matches('.family-disclosure'));
+    assert.ok(node.querySelector(':scope > summary').matches('.family-row.family-disclosure-toggle'));
+    assert.ok(node.querySelector(':scope > summary > .family-row-disc') && node.querySelector(':scope > summary > .family-row-next'));
+    assert.ok(node.querySelector(':scope > .family-disclosure-content'));
+  }
 });

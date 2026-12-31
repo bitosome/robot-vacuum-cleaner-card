@@ -398,7 +398,7 @@ test('old companion cannot gain water exception and other faults still block vac
 });
 test('dock water fault blocks washing but keeps drying stop available and uses companion',async()=>{
   const {card,calls}=await deviceFixture();await settle(card);
-  card.shadowRoot.querySelector('[data-panel="dock"]').click();await settle(card);
+  card.shadowRoot.querySelector('[data-nav="dock"]').click();await settle(card);
   assert.ok(card.shadowRoot.querySelector('[data-device="mop_washing"]').disabled);
   const dry=card.shadowRoot.querySelector('[data-device="mop_drying"]');assert.equal(dry.disabled,false);dry.click();await settle(card);
   assert.deepEqual(calls.at(-1),{domain:'robot_cleaner_queue',action:'device_control',data:{vacuum:'vacuum.rover',control:'mop_drying',value:'off'}});
@@ -407,21 +407,21 @@ test('settings persist only changed values and Find never starts cleaning',async
   const {card,calls}=await deviceFixture();await settle(card);
   card.shadowRoot.querySelector('[data-action="locate"]').click();await settle(card);
   assert.equal(calls.at(-1).data.control,'locate');
-  card.shadowRoot.querySelector('[data-panel="settings"]').click();await settle(card);
-  const input=card.shadowRoot.querySelector('[data-device="volume"]');input.value='60';input.dispatchEvent(new Event('change'));await settle(card);
+  card.shadowRoot.querySelector('[data-nav="settings"]').click();await settle(card);
+  const input=card.shadowRoot.querySelector('.volume-control input');input.value='60';input.dispatchEvent(new Event('change'));await settle(card);
   assert.equal(calls.at(-1).data.value,60);assert.equal(calls.at(-1).data.control,'volume');
 });
 test('map shows only HA proxy images and care has no reset commands',async()=>{
   const {card,calls}=await deviceFixture();await settle(card);
-  card.shadowRoot.querySelector('[data-panel="map"]').click();await settle(card);
+  card.shadowRoot.querySelector('[data-nav="map"]').click();await settle(card);
   assert.match(card.shadowRoot.querySelector('.map-view img').getAttribute('src'),/^\/api\/image_proxy\//);
-  card.closePanel();await settle(card);card.shadowRoot.querySelector('[data-panel="care"]').click();await settle(card);
+  card.shadowRoot.querySelector('dialog [title="Close"]').click();await settle(card);card.shadowRoot.querySelector('[data-nav="care"]').click();await settle(card);
   assert.match(card.shadowRoot.textContent,/Maintenance due/);assert.equal(calls.length,0);
 });
 test('unavailable dock controls stay discoverable and Stop sends stop rather than cancel',async()=>{
   const {card,calls}=await deviceFixture({'switch.rover_wash':entity('unavailable'),'switch.rover_dry':entity('unavailable'),'vacuum.rover':entity('cleaning',{supported_features:FEATURES|8|512}),'binary_sensor.rover_cleaning':entity('on'),'sensor.rover_status':entity('segment_cleaning')});await settle(card);
-  assert.ok(card.shadowRoot.querySelector('[data-panel="dock"]'));
-  card.shadowRoot.querySelector('[data-panel="dock"]').click();await settle(card);
+  assert.ok(card.shadowRoot.querySelector('[data-nav="dock"]'));
+  card.shadowRoot.querySelector('[data-nav="dock"]').click();await settle(card);
   for(const key of ['mop_washing','mop_drying'])assert.equal(card.shadowRoot.querySelector(`[data-device="${key}"]`).disabled,true);
   assert.match(card.shadowRoot.querySelector('.device-dialog').textContent,/Unavailable/);
   card.shadowRoot.querySelector('dialog [title="Close"]').click();await settle(card);
@@ -500,7 +500,7 @@ test('the setup sheet shows which robot rooms each area claims',async()=>{
   assert.ok(report,'Expected the zones report');
   assert.match(report.textContent,/4 robot rooms/);
   assert.match(report.textContent,/2 floors/);
-  const groups=[...report.querySelectorAll('.zone-groups li')].map(row=>[row.querySelector('.zone-area').textContent,row.querySelector('.zone-rooms').textContent]);
+  const groups=[...report.querySelectorAll('.family-fact')].map(row=>[row.querySelector('.family-fact-label').textContent.trim(),row.querySelector('.family-fact-value').textContent.trim()]);
   assert.deepEqual(groups,[['Kitchen','Kitchen, Dining area'],['Hall','Office']]);
   assert.match(report.textContent,/No Home Assistant area: Room 2 \(Upstairs\)/);
   assert.match(report.textContent,/The robot no longer reports: Sauna/);

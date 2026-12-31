@@ -51,7 +51,7 @@ test('mobile room tiles retain three confirmed rooms after dock attention and a 
     assert.equal(root(card).querySelector('[role="progressbar"]').getAttribute('aria-valuenow'),'75');
     assert.match(root(card).querySelector('.progress-summary').textContent,/3 \/ 4 rooms/);
     assert.equal(root(card).querySelectorAll('.room.done').length,3);
-    for(const {id} of plan.slice(0,3)) assert.equal(room(card,id).querySelector('.room-protected ha-icon').icon,'mdi:check');
+    for(const {id} of plan.slice(0,3)) { assert.match(room(card,id).getAttribute('aria-label'),/, cleaned, position \d$/); assert.equal(room(card,id).title,'All assigned passes confirmed'); }
     for(const {id} of plan) assert.equal(room(card,id).disabled,true);
     assert.equal(action(card,'select-all'),null);assert.equal(root(card).querySelector('.plan-section'),null);
     await openSettings(card,'0_4');

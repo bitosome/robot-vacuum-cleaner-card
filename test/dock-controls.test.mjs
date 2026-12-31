@@ -26,7 +26,7 @@ async function fixture({phase='idle',attrs={},dock=controls(),service,states={},
   document.body.append(card);await settle(card);return {card,calls};
 }
 const root=card=>card.shadowRoot;
-async function dockPanel(card){root(card).querySelector('[data-panel="dock"]').click();await settle(card);return root(card).querySelector('dialog');}
+async function dockPanel(card){root(card).querySelector('[data-nav="dock"]').click();await settle(card);return root(card).querySelector('dialog');}
 async function updateQueue(card,patch,phase){const old=card.hass.states[queueId];card.hass={...card.hass,states:{...card.hass.states,[queueId]:entity(phase??old.state,{...old.attributes,...patch})}};await settle(card);}
 afterEach(()=>{for(const card of [...document.body.children])card.remove();});
 after(async()=>{await browser.happyDOM.abort();browser.close();});
@@ -36,7 +36,7 @@ test('supported dock controls are explicit and dispatch once through the compani
   const {card,calls}=await fixture({service:()=>new Promise(resolve=>{complete=resolve;})});
   const dialog=await dockPanel(card);
   assert.equal(dialog.querySelectorAll('.dock-control').length,3);
-  assert.equal(root(card).querySelector('[data-panel="dock"] ha-icon').icon,'mdi:home-import-outline');
+  assert.equal(root(card).querySelector('[data-nav="dock"] ha-icon').icon,'mdi:home-import-outline');
   const wash=dialog.querySelector('[data-device="mop_washing"]');
   assert.equal(wash.disabled,false);wash.click();wash.click();await settle(card);
   assert.deepEqual(calls,[{domain:'robot_cleaner_queue',action:'device_control',data:{vacuum,control:'mop_washing',value:'on'}}]);

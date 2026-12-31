@@ -894,7 +894,7 @@ test('recovered attention permits available dock and settings controls with wate
     'switch.robot_emptying':entity('off'),'switch.robot_washing':entity('off'),'number.robot_volume':entity('50',{min:0,max:100}),
     'sensor.robot_dock_error':entity('water_empty'),
   }});
-  root(card).querySelector('[data-panel="dock"]').click();await settle(card);
+  root(card).querySelector('[data-nav="dock"]').click();await settle(card);
   const empty=root(card).querySelector('[data-device="dust_emptying"]');
   const wash=root(card).querySelector('[data-device="mop_washing"]');
   assert.equal(empty.disabled,false);
